@@ -82,7 +82,6 @@
         <div id="live-camera-box" class="hidden relative rounded-xl overflow-hidden bg-black border border-slate-700">
           <video id="camera-video" autoplay playsinline class="w-full h-80 object-cover"></video>
           <div class="absolute inset-0 pointer-events-none flex items-center justify-center">
-            <!-- Marco carta proporción estándar 63x88 -->
             <div class="relative w-48 h-64 border-2 border-emerald-400/90 rounded-xl shadow-[0_0_0_9999px_rgba(0,0,0,0.55)]">
               <div class="mx-2 mt-2 h-6 border border-dashed border-amber-300/80 rounded flex items-center justify-center">
                 <span class="text-[9px] font-semibold text-amber-200 bg-black/50 px-1 rounded">Nombre aquí</span>
@@ -295,7 +294,7 @@
       <div class="space-y-2">
         <label class="block text-xs font-medium text-slate-200">Clave API de Gemini (Opcional — Visión IA avanzada)</label>
         <p class="text-[11px] text-slate-400 leading-relaxed">
-          Si introduces tu clave de Google AI Studio, la app usará IA multimodal para reconocer cartas difíciles o sin texto claro. Se guarda solo en este navegador.
+          Si introduces tu clave de Google AI Studio, la app usará IA multimodal para reconocer cartas difíciles o con reflejos. Se guarda solo en este navegador.
         </p>
         <input id="gemini-key-input" type="password" placeholder="AIzaSy..." class="w-full bg-slate-950 border border-slate-700 rounded-xl px-3 py-2.5 text-sm text-white" />
       </div>
@@ -407,7 +406,7 @@
     };
 
     function updateApiBadge() {
-      const key = localStorage.getItem('gemini_api_key');
+      const key = (localStorage.getItem('gemini_api_key') || '').trim();
       const badge = document.getElementById('api-badge');
       if (key) {
         badge.textContent = 'Visión IA Activa';
@@ -503,12 +502,39 @@
       const reader = new FileReader();
       reader.onload = (e) => processCapturedPhoto(e.target.result);
       reader.readAsDataURL(file);
+      event.target.value = '';
     }
 
-    // Flujo principal: si hay API key de Gemini la usa (con fallback a OCR); si no, usa OCR Anti-Holo directamente
+    // Comprimir imagen si es muy pesada para mejorar velocidad en red móvil
+    async function prepareImageForVision(dataUrl, maxSide = 1280) {
+      return new Promise((resolve) => {
+        const img = new Image();
+        img.onload = () => {
+          let { width, height } = img;
+          if (width > maxSide || height > maxSide) {
+            if (width > height) {
+              height = Math.round((height * maxSide) / width);
+              width = maxSide;
+            } else {
+              width = Math.round((width * maxSide) / height);
+              height = maxSide;
+            }
+          }
+          const c = document.createElement('canvas');
+          c.width = width;
+          c.height = height;
+          c.getContext('2d').drawImage(img, 0, 0, width, height);
+          resolve(c.toDataURL('image/jpeg', 0.85));
+        };
+        img.onerror = () => resolve(dataUrl);
+        img.src = dataUrl;
+      });
+    }
+
+    // Flujo principal: si hay API key de Gemini la usa (con respaldo a OCR); si no, usa OCR Anti-Holo directamente
     async function processCapturedPhoto(dataUrl) {
       userPhotoDataUrl = dataUrl;
-      const apiKey = localStorage.getItem('gemini_api_key');
+      const apiKey = (localStorage.getItem('gemini_api_key') || '').trim();
 
       if (apiKey) {
         const ok = await tryGeminiVision(dataUrl, apiKey);
@@ -518,15 +544,10 @@
       await runAntiHoloOCR(dataUrl);
     }
 
-    async function tryGeminiVision(dataUrl, apiKey) {
-      showLoading('Identificando carta con Visión IA...', 'Analizando ilustración, nombre y numeración');
-      try {
-        const base64Data = dataUrl.split(',')[1];
-        const mimeType = dataUrl.split(';')[0].split(':')[1];
-        const prompt = `Analiza esta carta de Pokémon TCG en español. Devuelve ÚNICAMENTE un JSON válido sin texto extra con este formato:
-{"nombre":"nombre exacto en español","numero":"ej. 125/197","set":"nombre o código de expansión","rareza":"Común/Infrecuente/Rara/Doble Rara/Ilustración Rara/etc","ps":"número de PS","precio_estimado_eur":número decimal realista en euros en España,"identidad":"explicación breve de su expansión y numeración","jugabilidad":"resumen de sus ataques o habilidades en español","mercado":"breve análisis de su valor para coleccionistas en español"}`;
-
-        const resp = await fetch(`https://generativelanguage.googleapis.com/v1beta/models/gemini-2.5-flash:generateContent?key=${encodeURIComponent(apiKey)}`, {
+    async function callGeminiModel(modelName, cleanKey, mimeType, base64Data, prompt) {
+      const resp = await fetch(
+        `https://generativelanguage.googleapis.com/v1beta/models/${modelName}:generateContent?key=${encodeURIComponent(cleanKey)}`,
+        {
           method: 'POST',
           headers: { 'Content-Type': 'application/json' },
           body: JSON.stringify({
@@ -537,13 +558,38 @@
               ]
             }]
           })
-        });
+        }
+      );
 
-        if (!resp.ok) throw new Error('API error');
-        const data = await resp.json();
-        const rawText = data.candidates?.[0]?.content?.parts?.[0]?.text || '';
-        const cleanJson = rawText.replace(/```json|```/g, '').trim();
-        const parsed = JSON.parse(cleanJson);
+      const data = await resp.json();
+      if (!resp.ok) {
+        throw new Error(data?.error?.message || `HTTP ${resp.status}`);
+      }
+
+      const rawText = data.candidates?.[0]?.content?.parts?.[0]?.text || '';
+      const jsonMatch = rawText.match(/\{[\s\S]*\}/);
+      if (!jsonMatch) throw new Error('Sin JSON en respuesta');
+      return JSON.parse(jsonMatch[0]);
+    }
+
+    async function tryGeminiVision(dataUrl, apiKey) {
+      showLoading('Identificando carta con Visión IA...', 'Analizando ilustración, nombre y numeración');
+      try {
+        const cleanKey = apiKey.trim();
+        const optimizedDataUrl = await prepareImageForVision(dataUrl, 1280);
+        const base64Data = optimizedDataUrl.split(',')[1];
+        const mimeType = (optimizedDataUrl.match(/^data:(.*?);base64,/) || [])[1] || 'image/jpeg';
+
+        const prompt = `Analiza esta carta de Pokémon TCG en español. Devuelve ÚNICAMENTE un JSON válido sin texto extra con este formato:
+{"nombre":"nombre exacto en español","numero":"ej. 125/197","set":"nombre o código de expansión","rareza":"Común/Infrecuente/Rara/Doble Rara/Ilustración Rara/etc","ps":"número de PS","precio_estimado_eur":1.5,"identidad":"explicación breve de su expansión y numeración","jugabilidad":"resumen de sus ataques o habilidades en español","mercado":"breve análisis de su valor para coleccionistas en español"}`;
+
+        let parsed = null;
+        try {
+          parsed = await callGeminiModel('gemini-3.8-flash', cleanKey, mimeType, base64Data, prompt);
+        } catch (err1) {
+          console.warn('Fallo con gemini-3.8-flash, probando gemini-3.5-flash-lite:', err1);
+          parsed = await callGeminiModel('gemini-3.5-flash-lite', cleanKey, mimeType, base64Data, prompt);
+        }
 
         let hdImg = dataUrl;
         try {
@@ -558,17 +604,18 @@
         displayCardResult({
           name: parsed.nombre,
           hp: parsed.ps || '--',
-          set: `${parsed.set} (${parsed.numero})`,
-          number: parsed.numero,
+          set: `${parsed.set || 'Expansión'} (${parsed.numero || '?'})`,
+          number: parsed.numero || '?',
           rarity: parsed.rareza || 'Estándar',
           basePrice: Number(parsed.precio_estimado_eur) || 1.50,
           image: hdImg,
-          identity: parsed.identidad || `Carta ${parsed.numero} de la colección ${parsed.set}.`,
+          identity: parsed.identidad || `Carta ${parsed.numero || ''} de la colección ${parsed.set || ''}.`,
           gameplay: parsed.jugabilidad || 'Consulta el texto de habilidades y ataques en la carta.',
           market: parsed.mercado || 'Valoración orientada a mercado europeo en idioma español.'
         }, true);
         return true;
       } catch (err) {
+        console.warn('Fallo en Visión IA, pasando a OCR local:', err);
         return false;
       }
     }
@@ -589,7 +636,6 @@
       const imageData = ctx.getImageData(0, 0, c.width, c.height);
       const d = imageData.data;
 
-      // Calcular luminancia anti-reflejo por píxel
       const lum = new Float32Array(c.width * c.height);
       let sum = 0;
       for (let i = 0, p = 0; i < d.length; i += 4, p++) {
@@ -597,7 +643,6 @@
         const maxC = Math.max(r, g, b);
         const minC = Math.min(r, g, b);
         const sat = maxC === 0 ? 0 : (maxC - minC) / maxC;
-        // Penalizar reflejos holográficos muy saturados manteniendo tinta oscura
         const baseGray = 0.299 * r + 0.587 * g + 0.114 * b;
         const antiGlare = Math.min(255, baseGray + sat * 55);
         lum[p] = antiGlare;
@@ -608,8 +653,7 @@
       const threshold = mean * 0.82;
 
       for (let i = 0, p = 0; i < d.length; i += 4, p++) {
-        // Contraste suave + binarización parcial para preservar trazos finos
-        let v = lum[p] < threshold ? Math.max(0, lum[p] * 0.45) : Math.min(255, lum[p] * 1.2 + 25);
+        const v = lum[p] < threshold ? Math.max(0, lum[p] * 0.45) : Math.min(255, lum[p] * 1.2 + 25);
         d[i] = d[i + 1] = d[i + 2] = v;
       }
 
@@ -634,9 +678,7 @@
           im.src = dataUrl;
         });
 
-        // Recorte 1: Franja superior (nombre de la carta)
         const topCrop = createAntiHoloCrop(img, 0.06, 0.02, 0.72, 0.18, 2.0);
-        // Recorte 2: Parte inferior (número de colección ej. 125/197)
         const bottomCrop = createAntiHoloCrop(img, 0.04, 0.80, 0.65, 0.18, 2.4);
 
         showLoading('Leyendo texto de la carta...', 'Filtrando brillos holográficos');
@@ -651,11 +693,9 @@
         const rawTop = (topRes.data.text || '').replace(/[^a-zA-ZáéíóúÁÉÍÓÚñÑüÜ0-9\s-]/g, ' ').replace(/\s+/g, ' ').trim();
         const rawBottom = (bottomRes.data.text || '').replace(/\s+/g, ' ').trim();
 
-        // Buscar patrón de número 025/198 o 125/197 en la zona inferior
         const numMatch = rawBottom.match(/(\d{1,3})\s*[\/\\|1]\s*(\d{2,3})/);
         const cardLocalNum = numMatch ? String(parseInt(numMatch[1], 10)) : null;
 
-        // Extraer palabras candidatas del nombre (descartando palabras sueltas de 1 letra como "PS" o "V")
         const stopWords = new Set(['basico', 'básico', 'fase', 'evolucion', 'evolución', 'de', 'ps', 'hp', 'tera']);
         const nameTokens = rawTop
           .split(' ')
@@ -664,7 +704,6 @@
 
         let candidates = [];
 
-        // 1) Buscar por nombre en TCGdex ES y filtrar por número si se detectó
         if (candidateName) {
           showLoading('Buscando coincidencia en TCGdex ES...', `Detectado: "${candidateName}" ${numMatch ? `(#${numMatch[1]}/${numMatch[2]})` : ''}`);
           const res = await fetch(`https://api.tcgdex.net/v2/es/cards?name=${encodeURIComponent(candidateName)}`);
@@ -674,7 +713,6 @@
           }
         }
 
-        // 2) Si no hubo resultado con 2 palabras, probar solo la primera palabra
         if (candidates.length === 0 && nameTokens.length > 0) {
           const res = await fetch(`https://api.tcgdex.net/v2/es/cards?name=${encodeURIComponent(nameTokens[0])}`);
           const list = await res.json();
@@ -683,7 +721,6 @@
           }
         }
 
-        // 3) Si detectamos número exacto (ej. 125), priorizar las cartas con ese localId
         if (cardLocalNum && candidates.length > 0) {
           const exactNumMatches = candidates.filter(c => String(parseInt(c.localId, 10)) === cardLocalNum);
           if (exactNumMatches.length === 1) {
@@ -721,7 +758,6 @@
           return;
         }
 
-        // Si el brillo impidió leer el texto, rellenar el buscador con lo que se haya podido leer
         if (candidateName) {
           document.getElementById('manual-query').value = candidateName;
         }
