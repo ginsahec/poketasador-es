@@ -78,19 +78,11 @@
           </button>
         </div>
 
-        <!-- Visor de Cámara Live con Marco Ampliado y Detección de Centrado -->
+        <!-- Visor de Cámara Live con Marco Limpio y Detección de Centrado -->
         <div id="live-camera-box" class="hidden relative rounded-xl overflow-hidden bg-black border border-slate-700">
           <video id="camera-video" autoplay playsinline class="w-full h-96 object-cover"></video>
           <div class="absolute inset-0 pointer-events-none flex items-center justify-center">
-            <!-- Marco más grande en proporción 63x88 -->
-            <div id="card-guide-frame" class="relative w-56 h-80 border-[3px] border-amber-300/90 rounded-xl shadow-[0_0_0_9999px_rgba(0,0,0,0.58)] transition-colors duration-200">
-              <div class="mx-2.5 mt-2.5 h-6 border border-dashed border-amber-300/80 rounded flex items-center justify-center">
-                <span class="text-[9px] font-semibold text-amber-200 bg-black/55 px-1.5 rounded">Nombre aquí</span>
-              </div>
-              <div class="absolute bottom-2 left-2.5 w-24 h-5 border border-dashed border-sky-300/80 rounded flex items-center justify-center">
-                <span class="text-[8px] font-semibold text-sky-200 bg-black/55 px-1.5 rounded">Nº 000/000</span>
-              </div>
-            </div>
+            <div id="card-guide-frame" class="w-56 h-80 border-[3px] border-amber-300/90 rounded-xl shadow-[0_0_0_9999px_rgba(0,0,0,0.58)] transition-all duration-200"></div>
           </div>
 
           <div class="absolute top-2.5 inset-x-0 flex justify-center px-3 pointer-events-none">
@@ -123,7 +115,6 @@
         <div class="flex flex-wrap items-center gap-1.5 pt-1">
           <span class="text-[11px] text-slate-500">Probar ejemplo:</span>
           <button onclick="loadDemoCard('charizard')" class="text-[11px] bg-slate-800 hover:bg-slate-700 text-slate-300 px-2.5 py-1 rounded-lg">Charizard ex</button>
-          <button onclick="loadDemoCard('pikachu')" class="text-[11px] bg-slate-800 hover:bg-slate-700 text-slate-300 px-2.5 py-1 rounded-lg">Pikachu</button>
           <button onclick="loadDemoCard('gardevoir')" class="text-[11px] bg-slate-800 hover:bg-slate-700 text-slate-300 px-2.5 py-1 rounded-lg">Gardevoir ex</button>
         </div>
       </div>
@@ -501,12 +492,12 @@
       const btn = document.getElementById('capture-btn');
 
       if (centered) {
-        frame.className = 'relative w-56 h-80 border-[3px] border-emerald-400 rounded-xl shadow-[0_0_0_9999px_rgba(0,0,0,0.52),0_0_24px_rgba(52,211,153,0.45)] transition-all duration-200';
+        frame.className = 'w-56 h-80 border-[3px] border-emerald-400 rounded-xl shadow-[0_0_0_9999px_rgba(0,0,0,0.52),0_0_24px_rgba(52,211,153,0.45)] transition-all duration-200';
         pill.textContent = 'Carta centrada — Lista para hacer la foto';
         pill.className = 'text-[11px] font-semibold text-emerald-200 bg-emerald-950/90 border border-emerald-400 px-3 py-1 rounded-full transition-colors duration-200';
         btn.className = 'bg-emerald-400 text-slate-950 font-bold text-sm px-5 py-2.5 rounded-full shadow-lg shadow-emerald-500/30 scale-105 transition-all duration-200';
       } else {
-        frame.className = 'relative w-56 h-80 border-[3px] border-amber-300/90 rounded-xl shadow-[0_0_0_9999px_rgba(0,0,0,0.58)] transition-all duration-200';
+        frame.className = 'w-56 h-80 border-[3px] border-amber-300/90 rounded-xl shadow-[0_0_0_9999px_rgba(0,0,0,0.58)] transition-all duration-200';
         pill.textContent = 'Centra la carta dentro del marco';
         pill.className = 'text-[11px] font-semibold text-amber-200 bg-slate-950/85 border border-amber-400/40 px-3 py-1 rounded-full transition-colors duration-200';
         btn.className = 'bg-slate-200 text-slate-950 font-bold text-sm px-5 py-2.5 rounded-full shadow-lg transition-all duration-200';
@@ -533,7 +524,6 @@
         const h = alignCanvas.height;
         const data = ctx.getImageData(0, 0, w, h).data;
 
-        // Analizar contraste/variación en el recuadro central vs fondo lateral
         let centerLumSum = 0, centerLumSq = 0, centerCount = 0;
         let outerLumSum = 0, outerCount = 0;
 
@@ -560,7 +550,6 @@
         const stdDevCenter = Math.sqrt(varianceCenter);
         const meanOuter = outerLumSum / Math.max(1, outerCount);
 
-        // Se considera centrada cuando hay buena iluminación y detalle/contraste claro en el centro
         const centered = meanCenter > 45 && stdDevCenter > 26 && Math.abs(meanCenter - meanOuter) > 8;
         setAlignmentVisualState(centered);
       }, 220);
