@@ -78,23 +78,34 @@
           </button>
         </div>
 
-        <!-- Visor de Cámara Live con Guías Anti-Holo -->
+        <!-- Visor de Cámara Live con Marco Ampliado y Detección de Centrado -->
         <div id="live-camera-box" class="hidden relative rounded-xl overflow-hidden bg-black border border-slate-700">
-          <video id="camera-video" autoplay playsinline class="w-full h-80 object-cover"></video>
+          <video id="camera-video" autoplay playsinline class="w-full h-96 object-cover"></video>
           <div class="absolute inset-0 pointer-events-none flex items-center justify-center">
-            <div class="relative w-48 h-64 border-2 border-emerald-400/90 rounded-xl shadow-[0_0_0_9999px_rgba(0,0,0,0.55)]">
-              <div class="mx-2 mt-2 h-6 border border-dashed border-amber-300/80 rounded flex items-center justify-center">
-                <span class="text-[9px] font-semibold text-amber-200 bg-black/50 px-1 rounded">Nombre aquí</span>
+            <!-- Marco más grande en proporción 63x88 -->
+            <div id="card-guide-frame" class="relative w-56 h-80 border-[3px] border-amber-300/90 rounded-xl shadow-[0_0_0_9999px_rgba(0,0,0,0.58)] transition-colors duration-200">
+              <div class="mx-2.5 mt-2.5 h-6 border border-dashed border-amber-300/80 rounded flex items-center justify-center">
+                <span class="text-[9px] font-semibold text-amber-200 bg-black/55 px-1.5 rounded">Nombre aquí</span>
               </div>
-              <div class="absolute bottom-1.5 left-2 w-20 h-5 border border-dashed border-sky-300/80 rounded flex items-center justify-center">
-                <span class="text-[8px] font-semibold text-sky-200 bg-black/50 px-1 rounded">Nº 000/000</span>
+              <div class="absolute bottom-2 left-2.5 w-24 h-5 border border-dashed border-sky-300/80 rounded flex items-center justify-center">
+                <span class="text-[8px] font-semibold text-sky-200 bg-black/55 px-1.5 rounded">Nº 000/000</span>
               </div>
             </div>
           </div>
-          <p class="absolute top-2 inset-x-0 text-center text-[11px] text-white/90 bg-black/50 py-1">Inclina ligeramente la carta si es Holo para evitar el reflejo</p>
+
+          <div class="absolute top-2.5 inset-x-0 flex justify-center px-3 pointer-events-none">
+            <span id="align-status-pill" class="text-[11px] font-semibold text-amber-200 bg-slate-950/85 border border-amber-400/40 px-3 py-1 rounded-full transition-colors duration-200">
+              Centra la carta dentro del marco
+            </span>
+          </div>
+
           <div class="absolute bottom-3 inset-x-0 flex justify-center gap-3 px-4">
-            <button onclick="captureFromVideo()" class="bg-emerald-500 text-slate-950 font-bold text-sm px-5 py-2 rounded-full shadow-lg">Escanear Carta</button>
-            <button onclick="stopLiveCamera()" class="bg-slate-900/90 text-slate-200 text-sm px-4 py-2 rounded-full border border-slate-700">Cerrar</button>
+            <button id="capture-btn" onclick="captureFromVideo()" class="bg-slate-200 text-slate-950 font-bold text-sm px-5 py-2.5 rounded-full shadow-lg transition-all duration-200">
+              Escanear Carta
+            </button>
+            <button onclick="stopLiveCamera()" class="bg-slate-900/90 text-slate-200 text-sm px-4 py-2.5 rounded-full border border-slate-700">
+              Cerrar
+            </button>
           </div>
         </div>
         <canvas id="capture-canvas" class="hidden"></canvas>
@@ -351,6 +362,9 @@
     let officialImgUrl = null;
     let showingUserPhoto = false;
     let liveStream = null;
+    let alignmentTimer = null;
+    let alignCanvas = null;
+    let isCardCentered = false;
     let glossaryCategory = 'all';
 
     const GLOSSARY_ITEMS = [
@@ -440,6 +454,7 @@
 
     // Navegación
     function switchTab(tab) {
+      if (tab !== 'scan') stopLiveCamera();
       ['scan', 'album', 'glossary'].forEach(t => {
         document.getElementById(`view-${t}`).classList.toggle('hidden', t !== tab);
         const btn = document.getElementById(`nav-${t}`);
@@ -457,7 +472,7 @@
       renderGlossary();
     }
 
-    // Cámara en vivo
+    // Cámara en vivo + detección automática de centrado
     async function toggleLiveCamera() {
       const box = document.getElementById('live-camera-box');
       if (!box.classList.contains('hidden')) {
@@ -472,12 +487,95 @@
         const video = document.getElementById('camera-video');
         video.srcObject = liveStream;
         box.classList.remove('hidden');
+        setAlignmentVisualState(false);
+        startAlignmentCheck();
       } catch (err) {
         alert('No se pudo abrir la cámara en vivo. Usa el botón "Foto / Galería" para hacer la foto directamente con la cámara del móvil.');
       }
     }
 
+    function setAlignmentVisualState(centered) {
+      isCardCentered = centered;
+      const frame = document.getElementById('card-guide-frame');
+      const pill = document.getElementById('align-status-pill');
+      const btn = document.getElementById('capture-btn');
+
+      if (centered) {
+        frame.className = 'relative w-56 h-80 border-[3px] border-emerald-400 rounded-xl shadow-[0_0_0_9999px_rgba(0,0,0,0.52),0_0_24px_rgba(52,211,153,0.45)] transition-all duration-200';
+        pill.textContent = 'Carta centrada — Lista para hacer la foto';
+        pill.className = 'text-[11px] font-semibold text-emerald-200 bg-emerald-950/90 border border-emerald-400 px-3 py-1 rounded-full transition-colors duration-200';
+        btn.className = 'bg-emerald-400 text-slate-950 font-bold text-sm px-5 py-2.5 rounded-full shadow-lg shadow-emerald-500/30 scale-105 transition-all duration-200';
+      } else {
+        frame.className = 'relative w-56 h-80 border-[3px] border-amber-300/90 rounded-xl shadow-[0_0_0_9999px_rgba(0,0,0,0.58)] transition-all duration-200';
+        pill.textContent = 'Centra la carta dentro del marco';
+        pill.className = 'text-[11px] font-semibold text-amber-200 bg-slate-950/85 border border-amber-400/40 px-3 py-1 rounded-full transition-colors duration-200';
+        btn.className = 'bg-slate-200 text-slate-950 font-bold text-sm px-5 py-2.5 rounded-full shadow-lg transition-all duration-200';
+      }
+    }
+
+    function startAlignmentCheck() {
+      stopAlignmentCheck();
+      if (!alignCanvas) {
+        alignCanvas = document.createElement('canvas');
+        alignCanvas.width = 120;
+        alignCanvas.height = 120;
+      }
+      const ctx = alignCanvas.getContext('2d', { willReadFrequently: true });
+
+      alignmentTimer = setInterval(() => {
+        const video = document.getElementById('camera-video');
+        if (!video || video.readyState < 2 || document.getElementById('live-camera-box').classList.contains('hidden')) {
+          return;
+        }
+
+        ctx.drawImage(video, 0, 0, alignCanvas.width, alignCanvas.height);
+        const w = alignCanvas.width;
+        const h = alignCanvas.height;
+        const data = ctx.getImageData(0, 0, w, h).data;
+
+        // Analizar contraste/variación en el recuadro central vs fondo lateral
+        let centerLumSum = 0, centerLumSq = 0, centerCount = 0;
+        let outerLumSum = 0, outerCount = 0;
+
+        const cx0 = Math.floor(w * 0.28), cx1 = Math.floor(w * 0.72);
+        const cy0 = Math.floor(h * 0.20), cy1 = Math.floor(h * 0.80);
+
+        for (let y = 0; y < h; y++) {
+          for (let x = 0; x < w; x++) {
+            const idx = (y * w + x) * 4;
+            const lum = 0.299 * data[idx] + 0.587 * data[idx + 1] + 0.114 * data[idx + 2];
+            if (x >= cx0 && x <= cx1 && y >= cy0 && y <= cy1) {
+              centerLumSum += lum;
+              centerLumSq += lum * lum;
+              centerCount++;
+            } else if (x < w * 0.14 || x > w * 0.86) {
+              outerLumSum += lum;
+              outerCount++;
+            }
+          }
+        }
+
+        const meanCenter = centerLumSum / Math.max(1, centerCount);
+        const varianceCenter = Math.max(0, (centerLumSq / Math.max(1, centerCount)) - meanCenter * meanCenter);
+        const stdDevCenter = Math.sqrt(varianceCenter);
+        const meanOuter = outerLumSum / Math.max(1, outerCount);
+
+        // Se considera centrada cuando hay buena iluminación y detalle/contraste claro en el centro
+        const centered = meanCenter > 45 && stdDevCenter > 26 && Math.abs(meanCenter - meanOuter) > 8;
+        setAlignmentVisualState(centered);
+      }, 220);
+    }
+
+    function stopAlignmentCheck() {
+      if (alignmentTimer) {
+        clearInterval(alignmentTimer);
+        alignmentTimer = null;
+      }
+      isCardCentered = false;
+    }
+
     function stopLiveCamera() {
+      stopAlignmentCheck();
       if (liveStream) {
         liveStream.getTracks().forEach(t => t.stop());
         liveStream = null;
