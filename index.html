@@ -11,6 +11,7 @@
   <link rel="manifest" href="./manifest.json" />
   <link rel="apple-touch-icon" href="./icons/icon-192.png" />
   <script src="https://cdn.tailwindcss.com"></script>
+  <script src="https://cdn.jsdelivr.net/npm/tesseract.js@5/dist/tesseract.min.js"></script>
   <style>
     body {
       -webkit-tap-highlight-color: transparent;
@@ -27,7 +28,7 @@
   <header class="sticky top-0 z-30 bg-slate-900/95 backdrop-blur border-b border-slate-800 px-4 py-3 flex items-center justify-between">
     <div class="flex items-center gap-2.5">
       <div class="w-9 h-9 rounded-xl bg-indigo-600 flex items-center justify-center shadow-md shadow-indigo-950">
-        <!-- Icono genérico de carta con estrella -->
+        <!-- Icono genérico de carta con destello -->
         <svg class="w-5 h-5 text-white" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2">
           <rect x="5" y="2" width="14" height="20" rx="2.5"></rect>
           <path d="M12 8l1.2 2.4 2.6.4-1.9 1.8.5 2.6L12 14l-2.4 1.2.5-2.6-1.9-1.8 2.6-.4L12 8z"></path>
@@ -38,7 +39,7 @@
         <p class="text-[11px] text-slate-400">Tasación y Álbum TCG en Español</p>
       </div>
     </div>
-    <button onclick="openSettings()" class="p-2 rounded-lg bg-slate-800 hover:bg-slate-700 text-slate-300" title="Ajustes de API">
+    <button onclick="openSettings()" class="p-2 rounded-lg bg-slate-800 hover:bg-slate-700 text-slate-300" title="Ajustes de API opcional">
       <svg class="w-5 h-5" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2">
         <circle cx="12" cy="12" r="3"></circle>
         <path d="M19.4 15a1.65 1.65 0 0 0 .33 1.82l.06.06a2 2 0 1 1-2.83 2.83l-.06-.06a1.65 1.65 0 0 0-1.82-.33 1.65 1.65 0 0 0-1 1.51V21a2 2 0 0 1-4 0v-.09A1.65 1.65 0 0 0 9 19.4a1.65 1.65 0 0 0-1.82.33l-.06.06a2 2 0 1 1-2.83-2.83l.06-.06a1.65 1.65 0 0 0 .33-1.82 1.65 1.65 0 0 0-1.51-1H3a2 2 0 0 1 0-4h.09A1.65 1.65 0 0 0 4.6 9a1.65 1.65 0 0 0-.33-1.82l-.06-.06a2 2 0 1 1 2.83-2.83l.06.06a1.65 1.65 0 0 0 1.82.33H9a1.65 1.65 0 0 0 1-1.51V3a2 2 0 0 1 4 0v.09a1.65 1.65 0 0 0 1 1.51 1.65 1.65 0 0 0 1.82-.33l.06-.06a2 2 0 1 1 2.83 2.83l-.06.06a1.65 1.65 0 0 0-.33 1.82V9a1.65 1.65 0 0 0 1.51 1H21a2 2 0 0 1 0 4h-.09a1.65 1.65 0 0 0-1.51 1z"></path>
@@ -54,8 +55,8 @@
       <!-- Panel de Captura -->
       <div class="bg-slate-900 border border-slate-800 rounded-2xl p-4 space-y-3">
         <div class="flex items-center justify-between">
-          <span class="text-xs font-semibold uppercase tracking-wider text-indigo-400">1. Captura o Búsqueda</span>
-          <span id="api-badge" class="text-[11px] px-2 py-0.5 rounded-full bg-slate-800 text-slate-400">Modo Catálogo + Demo</span>
+          <span class="text-xs font-semibold uppercase tracking-wider text-indigo-400">1. Escaneo o Búsqueda</span>
+          <span id="api-badge" class="text-[11px] px-2 py-0.5 rounded-full bg-indigo-500/20 text-indigo-300">OCR Anti-Holo Listo</span>
         </div>
 
         <div class="grid grid-cols-2 gap-2.5">
@@ -77,14 +78,23 @@
           </button>
         </div>
 
-        <!-- Visor de Cámara Live -->
+        <!-- Visor de Cámara Live con Guías Anti-Holo -->
         <div id="live-camera-box" class="hidden relative rounded-xl overflow-hidden bg-black border border-slate-700">
-          <video id="camera-video" autoplay playsinline class="w-full h-72 object-cover"></video>
+          <video id="camera-video" autoplay playsinline class="w-full h-80 object-cover"></video>
           <div class="absolute inset-0 pointer-events-none flex items-center justify-center">
-            <div class="w-44 h-60 border-2 border-dashed border-emerald-400/80 rounded-xl shadow-[0_0_0_9999px_rgba(0,0,0,0.45)]"></div>
+            <!-- Marco carta proporción estándar 63x88 -->
+            <div class="relative w-48 h-64 border-2 border-emerald-400/90 rounded-xl shadow-[0_0_0_9999px_rgba(0,0,0,0.55)]">
+              <div class="mx-2 mt-2 h-6 border border-dashed border-amber-300/80 rounded flex items-center justify-center">
+                <span class="text-[9px] font-semibold text-amber-200 bg-black/50 px-1 rounded">Nombre aquí</span>
+              </div>
+              <div class="absolute bottom-1.5 left-2 w-20 h-5 border border-dashed border-sky-300/80 rounded flex items-center justify-center">
+                <span class="text-[8px] font-semibold text-sky-200 bg-black/50 px-1 rounded">Nº 000/000</span>
+              </div>
+            </div>
           </div>
+          <p class="absolute top-2 inset-x-0 text-center text-[11px] text-white/90 bg-black/50 py-1">Inclina ligeramente la carta si es Holo para evitar el reflejo</p>
           <div class="absolute bottom-3 inset-x-0 flex justify-center gap-3 px-4">
-            <button onclick="captureFromVideo()" class="bg-emerald-500 text-slate-950 font-bold text-sm px-5 py-2 rounded-full shadow-lg">Capturar Carta</button>
+            <button onclick="captureFromVideo()" class="bg-emerald-500 text-slate-950 font-bold text-sm px-5 py-2 rounded-full shadow-lg">Escanear Carta</button>
             <button onclick="stopLiveCamera()" class="bg-slate-900/90 text-slate-200 text-sm px-4 py-2 rounded-full border border-slate-700">Cerrar</button>
           </div>
         </div>
@@ -92,7 +102,7 @@
 
         <!-- Búsqueda manual rápida -->
         <div class="pt-2 border-t border-slate-800/80">
-          <p class="text-xs text-slate-400 mb-2">¿Reflejo o poca luz? Busca por nombre en español o número:</p>
+          <p class="text-xs text-slate-400 mb-2">Búsqueda directa por nombre en español o número:</p>
           <div class="flex gap-2">
             <input id="manual-query" type="text" placeholder="Ej: Charizard, Pikachu, 125/197..." class="flex-1 bg-slate-950 border border-slate-700 rounded-xl px-3 py-2 text-sm text-white placeholder-slate-500 focus:outline-none focus:border-indigo-500" />
             <button onclick="searchManualTCGdex()" class="bg-slate-800 hover:bg-slate-700 text-indigo-300 font-medium text-sm px-3.5 py-2 rounded-xl border border-slate-700">Buscar</button>
@@ -111,13 +121,17 @@
       <!-- Estado de carga -->
       <div id="loading-box" class="hidden bg-slate-900 border border-indigo-500/40 rounded-2xl p-6 text-center space-y-2">
         <div class="w-8 h-8 border-2 border-indigo-500 border-t-transparent rounded-full animate-spin mx-auto"></div>
-        <p id="loading-text" class="text-sm text-slate-300 font-medium">Analizando carta y consultando catálogo ES...</p>
+        <p id="loading-text" class="text-sm text-slate-300 font-medium">Aplicando filtro Anti-Holo y leyendo carta...</p>
+        <p id="loading-sub" class="text-[11px] text-slate-500"></p>
       </div>
 
-      <!-- Resultados de búsqueda múltiple manual -->
+      <!-- Resultados de búsqueda múltiple -->
       <div id="search-results-box" class="hidden bg-slate-900 border border-slate-800 rounded-2xl p-4 space-y-2.5">
         <div class="flex items-center justify-between">
-          <h3 class="text-xs font-semibold uppercase text-slate-400">Selecciona la carta exacta</h3>
+          <div>
+            <h3 class="text-xs font-semibold uppercase text-slate-300">Selecciona la carta exacta</h3>
+            <p id="ocr-detected-hint" class="text-[11px] text-indigo-400 hidden"></p>
+          </div>
           <button onclick="document.getElementById('search-results-box').classList.add('hidden')" class="text-xs text-slate-500">Cerrar</button>
         </div>
         <div id="search-results-list" class="grid grid-cols-2 gap-2 max-h-64 overflow-y-auto"></div>
@@ -267,20 +281,27 @@
     </section>
   </main>
 
-  <!-- Modal Ajustes API Gemini -->
+  <!-- Modal Ajustes API Gemini (Opcional) -->
   <div id="settings-modal" class="hidden fixed inset-0 z-50 bg-black/75 backdrop-blur-sm flex items-end sm:items-center justify-center p-4">
     <div class="bg-slate-900 border border-slate-700 rounded-2xl max-w-md w-full p-5 space-y-4">
       <div class="flex items-center justify-between">
-        <h3 class="font-bold text-base text-white">Configuración de Visión IA</h3>
+        <h3 class="font-bold text-base text-white">Motor de Reconocimiento</h3>
         <button onclick="closeSettings()" class="text-slate-400 hover:text-white text-sm">Cerrar</button>
       </div>
-      <p class="text-xs text-slate-300 leading-relaxed">
-        Para reconocer automáticamente cualquier carta desde una foto real, introduce tu clave gratuita de <strong>Google AI Studio (Gemini API)</strong>. Se guarda únicamente en la memoria de este navegador.
-      </p>
-      <input id="gemini-key-input" type="password" placeholder="AIzaSy..." class="w-full bg-slate-950 border border-slate-700 rounded-xl px-3 py-2.5 text-sm text-white" />
-      <div class="flex justify-end gap-2">
-        <button onclick="clearApiKey()" class="text-xs text-rose-400 px-3 py-2">Borrar clave</button>
-        <button onclick="saveApiKey()" class="bg-indigo-600 hover:bg-indigo-500 text-white text-sm font-medium px-4 py-2 rounded-xl">Guardar</button>
+      <div class="p-3 rounded-xl bg-slate-950 border border-slate-800 text-xs text-slate-300 space-y-1">
+        <p class="font-semibold text-indigo-300">Por defecto: OCR Anti-Holo Local (Gratis)</p>
+        <p class="text-slate-400">Lee automáticamente el nombre y el número de la carta en tu móvil sin necesitar ninguna clave.</p>
+      </div>
+      <div class="space-y-2">
+        <label class="block text-xs font-medium text-slate-200">Clave API de Gemini (Opcional — Visión IA avanzada)</label>
+        <p class="text-[11px] text-slate-400 leading-relaxed">
+          Si introduces tu clave de Google AI Studio, la app usará IA multimodal para reconocer cartas difíciles o sin texto claro. Se guarda solo en este navegador.
+        </p>
+        <input id="gemini-key-input" type="password" placeholder="AIzaSy..." class="w-full bg-slate-950 border border-slate-700 rounded-xl px-3 py-2.5 text-sm text-white" />
+      </div>
+      <div class="flex justify-between items-center pt-1">
+        <button onclick="clearApiKey()" class="text-xs text-rose-400 px-2 py-2">Usar solo OCR local</button>
+        <button onclick="saveApiKey()" class="bg-indigo-600 hover:bg-indigo-500 text-white text-sm font-medium px-4 py-2 rounded-xl">Guardar clave IA</button>
       </div>
     </div>
   </div>
@@ -392,8 +413,8 @@
         badge.textContent = 'Visión IA Activa';
         badge.className = 'text-[11px] px-2 py-0.5 rounded-full bg-emerald-500/20 text-emerald-300';
       } else {
-        badge.textContent = 'Catálogo ES + Demo';
-        badge.className = 'text-[11px] px-2 py-0.5 rounded-full bg-slate-800 text-slate-400';
+        badge.textContent = 'OCR Anti-Holo Listo';
+        badge.className = 'text-[11px] px-2 py-0.5 rounded-full bg-indigo-500/20 text-indigo-300';
       }
     }
 
@@ -407,6 +428,7 @@
     function saveApiKey() {
       const val = document.getElementById('gemini-key-input').value.trim();
       if (val) localStorage.setItem('gemini_api_key', val);
+      else localStorage.removeItem('gemini_api_key');
       updateApiBadge();
       closeSettings();
     }
@@ -452,7 +474,7 @@
         video.srcObject = liveStream;
         box.classList.remove('hidden');
       } catch (err) {
-        alert('No se pudo abrir la cámara en vivo. Usa el botón "Foto / Galería" para hacer la foto directamente con la cámara nativa del móvil.');
+        alert('No se pudo abrir la cámara en vivo. Usa el botón "Foto / Galería" para hacer la foto directamente con la cámara del móvil.');
       }
     }
 
@@ -467,10 +489,10 @@
     function captureFromVideo() {
       const video = document.getElementById('camera-video');
       const canvas = document.getElementById('capture-canvas');
-      canvas.width = video.videoWidth || 720;
-      canvas.height = video.videoHeight || 960;
+      canvas.width = video.videoWidth || 900;
+      canvas.height = video.videoHeight || 1200;
       canvas.getContext('2d').drawImage(video, 0, 0, canvas.width, canvas.height);
-      const dataUrl = canvas.toDataURL('image/jpeg', 0.85);
+      const dataUrl = canvas.toDataURL('image/jpeg', 0.9);
       stopLiveCamera();
       processCapturedPhoto(dataUrl);
     }
@@ -483,22 +505,28 @@
       reader.readAsDataURL(file);
     }
 
+    // Flujo principal: si hay API key de Gemini la usa (con fallback a OCR); si no, usa OCR Anti-Holo directamente
     async function processCapturedPhoto(dataUrl) {
       userPhotoDataUrl = dataUrl;
       const apiKey = localStorage.getItem('gemini_api_key');
-      if (!apiKey) {
-        alert('Foto capturada. Para identificar automáticamente la foto con IA, añade tu clave gratuita de Gemini en el icono de ajustes (arriba a la derecha), o usa el buscador manual de abajo.');
-        return;
+
+      if (apiKey) {
+        const ok = await tryGeminiVision(dataUrl, apiKey);
+        if (ok) return;
       }
 
-      showLoading('Identificando carta en español con IA...');
+      await runAntiHoloOCR(dataUrl);
+    }
+
+    async function tryGeminiVision(dataUrl, apiKey) {
+      showLoading('Identificando carta con Visión IA...', 'Analizando ilustración, nombre y numeración');
       try {
         const base64Data = dataUrl.split(',')[1];
         const mimeType = dataUrl.split(';')[0].split(':')[1];
         const prompt = `Analiza esta carta de Pokémon TCG en español. Devuelve ÚNICAMENTE un JSON válido sin texto extra con este formato:
 {"nombre":"nombre exacto en español","numero":"ej. 125/197","set":"nombre o código de expansión","rareza":"Común/Infrecuente/Rara/Doble Rara/Ilustración Rara/etc","ps":"número de PS","precio_estimado_eur":número decimal realista en euros en España,"identidad":"explicación breve de su expansión y numeración","jugabilidad":"resumen de sus ataques o habilidades en español","mercado":"breve análisis de su valor para coleccionistas en español"}`;
 
-        const resp = await fetch(`https://generativelanguage.googleapis.com/v1beta/models/gemini-2.0-flash:generateContent?key=${encodeURIComponent(apiKey)}`, {
+        const resp = await fetch(`https://generativelanguage.googleapis.com/v1beta/models/gemini-2.5-flash:generateContent?key=${encodeURIComponent(apiKey)}`, {
           method: 'POST',
           headers: { 'Content-Type': 'application/json' },
           body: JSON.stringify({
@@ -511,12 +539,12 @@
           })
         });
 
+        if (!resp.ok) throw new Error('API error');
         const data = await resp.json();
         const rawText = data.candidates?.[0]?.content?.parts?.[0]?.text || '';
         const cleanJson = rawText.replace(/```json|```/g, '').trim();
         const parsed = JSON.parse(cleanJson);
 
-        // Intentar obtener imagen HD desde TCGdex en español
         let hdImg = dataUrl;
         try {
           const tcgRes = await fetch(`https://api.tcgdex.net/v2/es/cards?name=${encodeURIComponent(parsed.nombre)}`);
@@ -539,9 +567,168 @@
           gameplay: parsed.jugabilidad || 'Consulta el texto de habilidades y ataques en la carta.',
           market: parsed.mercado || 'Valoración orientada a mercado europeo en idioma español.'
         }, true);
+        return true;
       } catch (err) {
+        return false;
+      }
+    }
+
+    // Preprocesamiento Anti-Holo en Canvas: elimina brillo arcoíris (alta saturación) y resalta tinta oscura
+    function createAntiHoloCrop(img, rx, ry, rw, rh, scale = 2.2) {
+      const c = document.createElement('canvas');
+      const sx = Math.max(0, Math.floor(img.width * rx));
+      const sy = Math.max(0, Math.floor(img.height * ry));
+      const sw = Math.max(10, Math.floor(img.width * rw));
+      const sh = Math.max(10, Math.floor(img.height * rh));
+
+      c.width = Math.floor(sw * scale);
+      c.height = Math.floor(sh * scale);
+      const ctx = c.getContext('2d');
+      ctx.drawImage(img, sx, sy, sw, sh, 0, 0, c.width, c.height);
+
+      const imageData = ctx.getImageData(0, 0, c.width, c.height);
+      const d = imageData.data;
+
+      // Calcular luminancia anti-reflejo por píxel
+      const lum = new Float32Array(c.width * c.height);
+      let sum = 0;
+      for (let i = 0, p = 0; i < d.length; i += 4, p++) {
+        const r = d[i], g = d[i + 1], b = d[i + 2];
+        const maxC = Math.max(r, g, b);
+        const minC = Math.min(r, g, b);
+        const sat = maxC === 0 ? 0 : (maxC - minC) / maxC;
+        // Penalizar reflejos holográficos muy saturados manteniendo tinta oscura
+        const baseGray = 0.299 * r + 0.587 * g + 0.114 * b;
+        const antiGlare = Math.min(255, baseGray + sat * 55);
+        lum[p] = antiGlare;
+        sum += antiGlare;
+      }
+
+      const mean = sum / lum.length;
+      const threshold = mean * 0.82;
+
+      for (let i = 0, p = 0; i < d.length; i += 4, p++) {
+        // Contraste suave + binarización parcial para preservar trazos finos
+        let v = lum[p] < threshold ? Math.max(0, lum[p] * 0.45) : Math.min(255, lum[p] * 1.2 + 25);
+        d[i] = d[i + 1] = d[i + 2] = v;
+      }
+
+      ctx.putImageData(imageData, 0, 0);
+      return c.toDataURL('image/png');
+    }
+
+    async function runAntiHoloOCR(dataUrl) {
+      if (typeof Tesseract === 'undefined') {
         hideLoading();
-        alert('No se pudo interpretar la respuesta de IA. Revisa tu API key o prueba el buscador manual por nombre/número.');
+        alert('El motor OCR aún está cargando. Usa el buscador manual de abajo o inténtalo en unos segundos.');
+        return;
+      }
+
+      showLoading('Aplicando filtro Anti-Holo...', 'Extrayendo nombre y número de carta sin API');
+
+      try {
+        const img = await new Promise((resolve, reject) => {
+          const im = new Image();
+          im.onload = () => resolve(im);
+          im.onerror = reject;
+          im.src = dataUrl;
+        });
+
+        // Recorte 1: Franja superior (nombre de la carta)
+        const topCrop = createAntiHoloCrop(img, 0.06, 0.02, 0.72, 0.18, 2.0);
+        // Recorte 2: Parte inferior (número de colección ej. 125/197)
+        const bottomCrop = createAntiHoloCrop(img, 0.04, 0.80, 0.65, 0.18, 2.4);
+
+        showLoading('Leyendo texto de la carta...', 'Filtrando brillos holográficos');
+        const worker = await Tesseract.createWorker('spa');
+
+        const [topRes, bottomRes] = await Promise.all([
+          worker.recognize(topCrop),
+          worker.recognize(bottomCrop)
+        ]);
+        await worker.terminate();
+
+        const rawTop = (topRes.data.text || '').replace(/[^a-zA-ZáéíóúÁÉÍÓÚñÑüÜ0-9\s-]/g, ' ').replace(/\s+/g, ' ').trim();
+        const rawBottom = (bottomRes.data.text || '').replace(/\s+/g, ' ').trim();
+
+        // Buscar patrón de número 025/198 o 125/197 en la zona inferior
+        const numMatch = rawBottom.match(/(\d{1,3})\s*[\/\\|1]\s*(\d{2,3})/);
+        const cardLocalNum = numMatch ? String(parseInt(numMatch[1], 10)) : null;
+
+        // Extraer palabras candidatas del nombre (descartando palabras sueltas de 1 letra como "PS" o "V")
+        const stopWords = new Set(['basico', 'básico', 'fase', 'evolucion', 'evolución', 'de', 'ps', 'hp', 'tera']);
+        const nameTokens = rawTop
+          .split(' ')
+          .filter(w => w.length >= 3 && !stopWords.has(w.toLowerCase()));
+        const candidateName = nameTokens.slice(0, 2).join(' ');
+
+        let candidates = [];
+
+        // 1) Buscar por nombre en TCGdex ES y filtrar por número si se detectó
+        if (candidateName) {
+          showLoading('Buscando coincidencia en TCGdex ES...', `Detectado: "${candidateName}" ${numMatch ? `(#${numMatch[1]}/${numMatch[2]})` : ''}`);
+          const res = await fetch(`https://api.tcgdex.net/v2/es/cards?name=${encodeURIComponent(candidateName)}`);
+          const list = await res.json();
+          if (Array.isArray(list)) {
+            candidates = list;
+          }
+        }
+
+        // 2) Si no hubo resultado con 2 palabras, probar solo la primera palabra
+        if (candidates.length === 0 && nameTokens.length > 0) {
+          const res = await fetch(`https://api.tcgdex.net/v2/es/cards?name=${encodeURIComponent(nameTokens[0])}`);
+          const list = await res.json();
+          if (Array.isArray(list)) {
+            candidates = list;
+          }
+        }
+
+        // 3) Si detectamos número exacto (ej. 125), priorizar las cartas con ese localId
+        if (cardLocalNum && candidates.length > 0) {
+          const exactNumMatches = candidates.filter(c => String(parseInt(c.localId, 10)) === cardLocalNum);
+          if (exactNumMatches.length === 1) {
+            hideLoading();
+            await selectTCGdexCard(exactNumMatches[0].id);
+            return;
+          } else if (exactNumMatches.length > 1) {
+            candidates = exactNumMatches;
+          }
+        }
+
+        hideLoading();
+
+        if (candidates.length === 1) {
+          await selectTCGdexCard(candidates[0].id);
+          return;
+        }
+
+        if (candidates.length > 1) {
+          const hint = document.getElementById('ocr-detected-hint');
+          hint.textContent = `Lectura OCR: "${candidateName || 'Carta'}" ${numMatch ? `• Nº ${numMatch[1]}/${numMatch[2]}` : ''}`;
+          hint.classList.remove('hidden');
+
+          const listEl = document.getElementById('search-results-list');
+          listEl.innerHTML = candidates.slice(0, 12).map(c => `
+            <button onclick="selectTCGdexCard('${c.id}')" class="flex items-center gap-2 p-2 rounded-xl bg-slate-950 border border-slate-800 hover:border-indigo-500 text-left">
+              <img src="${c.image ? c.image + '/low.webp' : ''}" class="w-10 h-14 object-contain rounded bg-slate-900 shrink-0" />
+              <div class="min-w-0">
+                <p class="text-xs font-semibold text-white truncate">${c.name}</p>
+                <p class="text-[10px] text-slate-400 truncate">#${c.localId || ''}</p>
+              </div>
+            </button>
+          `).join('');
+          document.getElementById('search-results-box').classList.remove('hidden');
+          return;
+        }
+
+        // Si el brillo impidió leer el texto, rellenar el buscador con lo que se haya podido leer
+        if (candidateName) {
+          document.getElementById('manual-query').value = candidateName;
+        }
+        alert(`No se pudo identificar automáticamente por el reflejo (texto leído: "${rawTop || 'ninguno'}"). Escribe el nombre en el buscador rápido de abajo.`);
+      } catch (e) {
+        hideLoading();
+        alert('No se pudo completar la lectura OCR de la imagen. Prueba acercando más la carta o usa el buscador manual.');
       }
     }
 
@@ -549,7 +736,8 @@
     async function searchManualTCGdex() {
       const q = document.getElementById('manual-query').value.trim();
       if (!q) return;
-      showLoading('Buscando en catálogo oficial TCGdex ES...');
+      document.getElementById('ocr-detected-hint').classList.add('hidden');
+      showLoading('Buscando en catálogo oficial TCGdex ES...', q);
       try {
         const res = await fetch(`https://api.tcgdex.net/v2/es/cards?name=${encodeURIComponent(q)}`);
         const cards = await res.json();
@@ -579,7 +767,7 @@
 
     async function selectTCGdexCard(id) {
       document.getElementById('search-results-box').classList.add('hidden');
-      showLoading('Cargando ficha completa en español...');
+      showLoading('Cargando ficha completa en español...', 'Consultando datos y rareza');
       try {
         const res = await fetch(`https://api.tcgdex.net/v2/es/cards/${encodeURIComponent(id)}`);
         const c = await res.json();
@@ -807,8 +995,9 @@
       `).join('');
     }
 
-    function showLoading(text) {
+    function showLoading(text, sub = '') {
       document.getElementById('loading-text').textContent = text;
+      document.getElementById('loading-sub').textContent = sub;
       document.getElementById('loading-box').classList.remove('hidden');
     }
     function hideLoading() {
