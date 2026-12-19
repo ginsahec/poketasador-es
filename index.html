@@ -35,7 +35,7 @@
       </div>
       <div>
         <h1 class="font-bold text-base leading-tight tracking-tight">PokéPrecio ES</h1>
-        <p class="text-[11px] text-slate-400">Consulta rápida, Cardmarket y Glosario</p>
+        <p class="text-[11px] text-slate-400">Cartas en español • Cardmarket, eBay y Glosario</p>
       </div>
     </div>
     <button onclick="openSettings()" class="p-2 rounded-lg bg-slate-800 hover:bg-slate-700 text-slate-300" title="Ajustes de API Gemini">
@@ -53,7 +53,7 @@
     <section id="view-scan" class="space-y-4">
       <div class="bg-slate-900 border border-slate-800 rounded-2xl p-4 space-y-3">
         <div class="flex items-center justify-between">
-          <span class="text-xs font-semibold uppercase tracking-wider text-indigo-400">Identificar carta</span>
+          <span class="text-xs font-semibold uppercase tracking-wider text-indigo-400">Identificar carta ES</span>
           <span id="api-badge" class="text-[11px] px-2 py-0.5 rounded-full bg-indigo-500/20 text-indigo-300">OCR Anti-Holo</span>
         </div>
 
@@ -82,11 +82,21 @@
           <div class="absolute inset-0 pointer-events-none flex items-center justify-center">
             <div id="card-guide-frame" class="w-56 h-80 border-[3px] border-amber-300/90 rounded-xl shadow-[0_0_0_9999px_rgba(0,0,0,0.58)] transition-all duration-200"></div>
           </div>
-          <div class="absolute top-2.5 inset-x-0 flex justify-center px-3 pointer-events-none">
-            <span id="align-status-pill" class="text-[11px] font-semibold text-amber-200 bg-slate-950/85 border border-amber-400/40 px-3 py-1 rounded-full transition-colors duration-200">
+
+          <div class="absolute top-2.5 inset-x-0 flex items-center justify-between px-3 gap-2">
+            <span id="align-status-pill" class="pointer-events-none text-[11px] font-semibold text-amber-200 bg-slate-950/85 border border-amber-400/40 px-3 py-1 rounded-full transition-colors duration-200 truncate">
               Coloca la carta dentro del marco
             </span>
+            <div class="flex items-center gap-1.5 shrink-0">
+              <button id="torch-btn" onclick="toggleTorch()" class="hidden text-[11px] font-medium px-2.5 py-1 rounded-full bg-slate-950/85 border border-slate-700 text-slate-200">
+                Luz
+              </button>
+              <button id="auto-capture-btn" onclick="toggleAutoCapture()" class="text-[11px] font-medium px-2.5 py-1 rounded-full bg-slate-950/85 border border-slate-700 text-slate-300">
+                Auto: OFF
+              </button>
+            </div>
           </div>
+
           <div class="absolute bottom-3 inset-x-0 flex justify-center gap-3 px-4">
             <button id="capture-btn" onclick="captureFromVideo()" class="bg-slate-700/80 text-slate-300 font-semibold text-sm px-5 py-2.5 rounded-full border border-slate-600 transition-all duration-200">
               Escanear Carta
@@ -101,10 +111,19 @@
         <!-- Búsqueda manual rápida -->
         <div class="pt-2 border-t border-slate-800/80">
           <div class="flex gap-2">
-            <input id="manual-query" type="text" placeholder="Buscar por nombre (ej. Charizard, Pikachu...)" class="flex-1 bg-slate-950 border border-slate-700 rounded-xl px-3 py-2 text-sm text-white placeholder-slate-500 focus:outline-none focus:border-indigo-500" />
+            <input id="manual-query" type="text" placeholder="Buscar por nombre o promo (ej. Charizard, SVP 044...)" class="flex-1 bg-slate-950 border border-slate-700 rounded-xl px-3 py-2 text-sm text-white placeholder-slate-500 focus:outline-none focus:border-indigo-500" />
             <button onclick="searchManualTCGdex()" class="bg-slate-800 hover:bg-slate-700 text-indigo-300 font-medium text-sm px-3.5 py-2 rounded-xl border border-slate-700">Buscar</button>
           </div>
         </div>
+      </div>
+
+      <!-- Historial efímero de sesión (no persiste al cerrar) -->
+      <div id="session-history-box" class="hidden bg-slate-900/70 border border-slate-800/80 rounded-2xl px-3.5 py-2.5">
+        <div class="flex items-center justify-between mb-1.5">
+          <span class="text-[11px] font-semibold uppercase tracking-wider text-slate-400">Consultadas en esta sesión</span>
+          <button onclick="sessionHistory = []; renderSessionHistory();" class="text-[10px] text-slate-500 hover:text-slate-300">Limpiar</button>
+        </div>
+        <div id="session-history-list" class="flex gap-1.5 overflow-x-auto pb-0.5"></div>
       </div>
 
       <!-- Estado de carga -->
@@ -114,7 +133,7 @@
         <p id="loading-sub" class="text-[11px] text-slate-500"></p>
       </div>
 
-      <!-- Resultados múltiples -->
+      <!-- Resultados múltiples con desambiguación -->
       <div id="search-results-box" class="hidden bg-slate-900 border border-slate-800 rounded-2xl p-4 space-y-2.5">
         <div class="flex items-center justify-between">
           <div>
@@ -144,15 +163,16 @@
             <div class="flex flex-wrap items-center gap-1.5 pt-1">
               <span id="res-rarity" class="text-[11px] px-2 py-0.5 rounded-md bg-amber-500/15 text-amber-300 border border-amber-500/30">Rareza</span>
               <button onclick="jumpToGlossary('Rareza')" class="text-[11px] px-1.5 py-0.5 rounded-md bg-slate-800 text-slate-400 hover:text-white">?</button>
+              <button onclick="jumpToGlossary('Carta Secreta (Secret Rare)')" class="text-[11px] px-1.5 py-0.5 rounded-md bg-slate-800 text-slate-400 hover:text-white">Secreta</button>
             </div>
 
             <!-- Estimación orientativa -->
             <div class="mt-2 p-2.5 rounded-xl bg-emerald-950/40 border border-emerald-500/30">
               <div class="flex items-baseline justify-between">
-                <span class="text-xs text-emerald-300">Ref. estimada</span>
+                <span class="text-xs text-emerald-300">Estimación orientativa</span>
                 <span id="res-price" class="text-2xl font-extrabold text-emerald-400">0,00 €</span>
               </div>
-              <p id="res-price-range" class="text-[11px] text-slate-400 mt-0.5">Comprueba el precio real en Cardmarket</p>
+              <p id="res-price-range" class="text-[11px] text-slate-400 mt-0.5">No es precio de mercado en vivo</p>
             </div>
           </div>
         </div>
@@ -185,16 +205,21 @@
           </div>
         </div>
 
-        <!-- Consulta directa en Cardmarket (sin scraping) -->
+        <!-- Consulta directa en Cardmarket y eBay ES (sin scraping) -->
         <div class="space-y-2 pt-1">
-          <button onclick="openCardmarketSearch()" class="w-full bg-amber-500 hover:bg-amber-400 active:scale-[0.99] transition text-slate-950 font-bold text-sm py-3 px-4 rounded-xl flex items-center justify-center gap-2 shadow">
-            <svg class="w-4 h-4" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.5">
-              <path d="M18 13v6a2 2 0 0 1-2 2H5a2 2 0 0 1-2-2V8a2 2 0 0 1 2-2h6"></path>
-              <polyline points="15 3 21 3 21 9"></polyline>
-              <line x1="10" y1="14" x2="21" y2="3"></line>
-            </svg>
-            <span>Consultar precio real en Cardmarket</span>
-          </button>
+          <div class="grid grid-cols-1 sm:grid-cols-2 gap-2">
+            <button onclick="openCardmarketSearch()" class="bg-amber-500 hover:bg-amber-400 active:scale-[0.99] transition text-slate-950 font-bold text-sm py-3 px-4 rounded-xl flex items-center justify-center gap-2 shadow">
+              <svg class="w-4 h-4" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.5">
+                <path d="M18 13v6a2 2 0 0 1-2 2H5a2 2 0 0 1-2-2V8a2 2 0 0 1 2-2h6"></path>
+                <polyline points="15 3 21 3 21 9"></polyline>
+                <line x1="10" y1="14" x2="21" y2="3"></line>
+              </svg>
+              <span>Cardmarket ES</span>
+            </button>
+            <button onclick="openEbaySearch()" class="bg-sky-500/20 hover:bg-sky-500/30 active:scale-[0.99] transition text-sky-200 border border-sky-500/40 font-semibold text-sm py-3 px-4 rounded-xl flex items-center justify-center gap-2">
+              <span>eBay España</span>
+            </button>
+          </div>
 
           <div class="flex gap-2">
             <button onclick="copyCardQuery()" class="flex-1 bg-slate-800 hover:bg-slate-700 text-slate-200 text-xs font-medium py-2 px-3 rounded-xl border border-slate-700">
@@ -204,7 +229,7 @@
               Nueva consulta
             </button>
           </div>
-          <p id="copy-feedback" class="hidden text-[11px] text-center text-emerald-400">Copiado al portapapeles para filtrar rápido en Cardmarket.</p>
+          <p id="copy-feedback" class="hidden text-[11px] text-center text-emerald-400">Copiado al portapapeles para filtrar rápido.</p>
         </div>
 
         <!-- Resumen breve -->
@@ -290,11 +315,16 @@
     let officialImgUrl = null;
     let showingUserPhoto = false;
     let liveStream = null;
+    let videoTrack = null;
+    let torchEnabled = false;
+    let autoCaptureEnabled = false;
+    let autoCaptureFired = false;
     let alignmentTimer = null;
     let alignCanvas = null;
     let isCardCentered = false;
     let stableFramesCount = 0;
     let glossaryCategory = 'all';
+    let sessionHistory = []; // Solo en memoria durante esta sesión
 
     const GLOSSARY_ITEMS = [
       { term: 'Mint (MT)', cat: 'estado', desc: 'Carta absolutamente perfecta, recién salida de sobre sin marcas de fábrica, bordes blancos ni microarañazos. Suele valer un 10-20% más que Near Mint.' },
@@ -360,7 +390,7 @@
       renderGlossary();
     }
 
-    // Cámara en vivo + detección estricta de carta rectangular dentro del marco
+    // Cámara en vivo + linterna + auto-captura + detección estricta de carta
     async function toggleLiveCamera() {
       const box = document.getElementById('live-camera-box');
       if (!box.classList.contains('hidden')) {
@@ -372,6 +402,15 @@
           video: { facingMode: { ideal: 'environment' } },
           audio: false
         });
+        videoTrack = liveStream.getVideoTracks()[0] || null;
+        torchEnabled = false;
+        autoCaptureFired = false;
+
+        const torchBtn = document.getElementById('torch-btn');
+        const caps = videoTrack?.getCapabilities ? videoTrack.getCapabilities() : {};
+        torchBtn.classList.toggle('hidden', !caps.torch);
+        torchBtn.textContent = 'Luz';
+
         const video = document.getElementById('camera-video');
         video.srcObject = liveStream;
         box.classList.remove('hidden');
@@ -382,6 +421,29 @@
       }
     }
 
+    async function toggleTorch() {
+      if (!videoTrack?.applyConstraints) return;
+      try {
+        torchEnabled = !torchEnabled;
+        await videoTrack.applyConstraints({ advanced: [{ torch: torchEnabled }] });
+        const btn = document.getElementById('torch-btn');
+        btn.textContent = torchEnabled ? 'Luz: ON' : 'Luz';
+        btn.className = torchEnabled
+          ? 'text-[11px] font-semibold px-2.5 py-1 rounded-full bg-amber-400 text-slate-950'
+          : 'text-[11px] font-medium px-2.5 py-1 rounded-full bg-slate-950/85 border border-slate-700 text-slate-200';
+      } catch (_) {}
+    }
+
+    function toggleAutoCapture() {
+      autoCaptureEnabled = !autoCaptureEnabled;
+      autoCaptureFired = false;
+      const btn = document.getElementById('auto-capture-btn');
+      btn.textContent = autoCaptureEnabled ? 'Auto: ON' : 'Auto: OFF';
+      btn.className = autoCaptureEnabled
+        ? 'text-[11px] font-semibold px-2.5 py-1 rounded-full bg-emerald-400 text-slate-950'
+        : 'text-[11px] font-medium px-2.5 py-1 rounded-full bg-slate-950/85 border border-slate-700 text-slate-300';
+    }
+
     function setAlignmentVisualState(centered) {
       isCardCentered = centered;
       const frame = document.getElementById('card-guide-frame');
@@ -390,13 +452,13 @@
 
       if (centered) {
         frame.className = 'w-56 h-80 border-[3px] border-emerald-400 rounded-xl shadow-[0_0_0_9999px_rgba(0,0,0,0.52),0_0_24px_rgba(52,211,153,0.5)] transition-all duration-200';
-        pill.textContent = 'Carta detectada — Lista para escanear';
-        pill.className = 'text-[11px] font-semibold text-emerald-200 bg-emerald-950/90 border border-emerald-400 px-3 py-1 rounded-full transition-colors duration-200';
+        pill.textContent = autoCaptureEnabled ? 'Escaneando automáticamente...' : 'Carta detectada — Lista';
+        pill.className = 'pointer-events-none text-[11px] font-semibold text-emerald-200 bg-emerald-950/90 border border-emerald-400 px-3 py-1 rounded-full transition-colors duration-200 truncate';
         btn.className = 'bg-emerald-400 text-slate-950 font-bold text-sm px-5 py-2.5 rounded-full shadow-lg shadow-emerald-500/30 scale-105 transition-all duration-200';
       } else {
         frame.className = 'w-56 h-80 border-[3px] border-amber-300/90 rounded-xl shadow-[0_0_0_9999px_rgba(0,0,0,0.58)] transition-all duration-200';
         pill.textContent = 'Coloca la carta dentro del marco';
-        pill.className = 'text-[11px] font-semibold text-amber-200 bg-slate-950/85 border border-amber-400/40 px-3 py-1 rounded-full transition-colors duration-200';
+        pill.className = 'pointer-events-none text-[11px] font-semibold text-amber-200 bg-slate-950/85 border border-amber-400/40 px-3 py-1 rounded-full transition-colors duration-200 truncate';
         btn.className = 'bg-slate-700/80 text-slate-300 font-semibold text-sm px-5 py-2.5 rounded-full border border-slate-600 transition-all duration-200';
       }
     }
@@ -464,8 +526,13 @@
         const stdDevCenter = Math.sqrt(Math.max(0, (centerSq / Math.max(1, centerCount)) - meanCenter * meanCenter));
 
         const rawMatch = bordersDetected >= 3 && meanCenter > 42 && stdDevCenter > 28;
-        stableFramesCount = rawMatch ? Math.min(3, stableFramesCount + 1) : Math.max(0, stableFramesCount - 1);
+        stableFramesCount = rawMatch ? Math.min(4, stableFramesCount + 1) : Math.max(0, stableFramesCount - 1);
         setAlignmentVisualState(stableFramesCount >= 2);
+
+        if (autoCaptureEnabled && !autoCaptureFired && stableFramesCount >= 3) {
+          autoCaptureFired = true;
+          captureFromVideo();
+        }
       }, 200);
     }
 
@@ -480,19 +547,33 @@
 
     function stopLiveCamera() {
       stopAlignmentCheck();
+      if (videoTrack?.applyConstraints && torchEnabled) {
+        videoTrack.applyConstraints({ advanced: [{ torch: false }] }).catch(() => {});
+      }
       if (liveStream) {
         liveStream.getTracks().forEach(t => t.stop());
         liveStream = null;
       }
+      videoTrack = null;
+      torchEnabled = false;
       document.getElementById('live-camera-box').classList.add('hidden');
     }
 
+    // Recorte aproximado al marco central para reducir fondo y acelerar IA/OCR
     function captureFromVideo() {
       const video = document.getElementById('camera-video');
+      const vw = video.videoWidth || 900;
+      const vh = video.videoHeight || 1200;
+
+      const cropW = Math.floor(vw * 0.62);
+      const cropH = Math.floor(vh * 0.84);
+      const sx = Math.max(0, Math.floor((vw - cropW) / 2));
+      const sy = Math.max(0, Math.floor((vh - cropH) / 2));
+
       const canvas = document.getElementById('capture-canvas');
-      canvas.width = video.videoWidth || 900;
-      canvas.height = video.videoHeight || 1200;
-      canvas.getContext('2d').drawImage(video, 0, 0, canvas.width, canvas.height);
+      canvas.width = cropW;
+      canvas.height = cropH;
+      canvas.getContext('2d').drawImage(video, sx, sy, cropW, cropH, 0, 0, cropW, cropH);
       const dataUrl = canvas.toDataURL('image/jpeg', 0.85);
       stopLiveCamera();
       processCapturedPhoto(dataUrl);
@@ -542,41 +623,48 @@
       await runAntiHoloOCR(dataUrl);
     }
 
-    async function callGeminiModel(modelName, cleanKey, mimeType, base64Data, prompt) {
-      const resp = await fetch(
-        `https://generativelanguage.googleapis.com/v1beta/models/${modelName}:generateContent?key=${encodeURIComponent(cleanKey)}`,
-        {
-          method: 'POST',
-          headers: { 'Content-Type': 'application/json' },
-          body: JSON.stringify({
-            contents: [{ parts: [{ text: prompt }, { inline_data: { mime_type: mimeType, data: base64Data } }] }]
-          })
-        }
-      );
-      const data = await resp.json();
-      if (!resp.ok) throw new Error(data?.error?.message || `HTTP ${resp.status}`);
-      const rawText = data.candidates?.[0]?.content?.parts?.[0]?.text || '';
-      const jsonMatch = rawText.match(/\{[\s\S]*\}/);
-      if (!jsonMatch) throw new Error('Sin JSON en respuesta');
-      return JSON.parse(jsonMatch[0]);
+    async function callGeminiModel(modelName, cleanKey, mimeType, base64Data, prompt, timeoutMs = 9000) {
+      const controller = new AbortController();
+      const timer = setTimeout(() => controller.abort(), timeoutMs);
+      try {
+        const resp = await fetch(
+          `https://generativelanguage.googleapis.com/v1beta/models/${modelName}:generateContent?key=${encodeURIComponent(cleanKey)}`,
+          {
+            method: 'POST',
+            headers: { 'Content-Type': 'application/json' },
+            signal: controller.signal,
+            body: JSON.stringify({
+              contents: [{ parts: [{ text: prompt }, { inline_data: { mime_type: mimeType, data: base64Data } }] }]
+            })
+          }
+        );
+        const data = await resp.json();
+        if (!resp.ok) throw new Error(data?.error?.message || `HTTP ${resp.status}`);
+        const rawText = data.candidates?.[0]?.content?.parts?.[0]?.text || '';
+        const jsonMatch = rawText.match(/\{[\s\S]*\}/);
+        if (!jsonMatch) throw new Error('Sin JSON en respuesta');
+        return JSON.parse(jsonMatch[0]);
+      } finally {
+        clearTimeout(timer);
+      }
     }
 
     async function tryGeminiVision(dataUrl, apiKey) {
-      showLoading('Identificando con Visión IA...', 'Optimizando imagen para respuesta rápida');
+      showLoading('Identificando carta ES con IA...', 'Tiempo máximo de espera: 9 s');
       try {
         const cleanKey = apiKey.trim();
         const optimizedDataUrl = await prepareImageForVision(dataUrl, 1024);
         const base64Data = optimizedDataUrl.split(',')[1];
         const mimeType = (optimizedDataUrl.match(/^data:(.*?);base64,/) || [])[1] || 'image/jpeg';
 
-        const prompt = `Identifica esta carta de Pokémon TCG (prioriza español si está en español). Responde SOLO con un JSON válido, breve y sin texto extra:
-{"nombre":"nombre de la carta","numero":"ej. 125/197","set":"nombre o código de expansión","rareza":"rareza","ps":"PS o --","precio_estimado_eur":1.5,"resumen":"1 frase breve sobre la carta"}`;
+        const prompt = `Identifica esta carta de Pokémon TCG en español. Responde SOLO con un JSON válido, breve y sin texto extra:
+{"nombre":"nombre en español","numero":"ej. 125/197 o SVP 044","set":"código o nombre de expansión","rareza":"rareza","ps":"PS o --","precio_estimado_eur":1.5,"resumen":"1 frase breve sobre la carta"}`;
 
         let parsed = null;
         try {
-          parsed = await callGeminiModel('gemini-3.5-flash-lite', cleanKey, mimeType, base64Data, prompt);
+          parsed = await callGeminiModel('gemini-3.5-flash-lite', cleanKey, mimeType, base64Data, prompt, 8000);
         } catch (err1) {
-          parsed = await callGeminiModel('gemini-3.8-flash', cleanKey, mimeType, base64Data, prompt);
+          parsed = await callGeminiModel('gemini-3.8-flash', cleanKey, mimeType, base64Data, prompt, 9000);
         }
 
         let hdImg = dataUrl;
@@ -591,6 +679,7 @@
 
         hideLoading();
         displayCardResult({
+          id: `ai-${Date.now()}`,
           name: parsed.nombre,
           hp: parsed.ps || '--',
           set: `${parsed.set || 'Expansión'} (${parsed.numero || '?'})`,
@@ -637,6 +726,14 @@
       return c.toDataURL('image/png');
     }
 
+    function parseCardNumberHint(rawText) {
+      const promoMatch = rawText.match(/\b([A-Z]{2,4})\s*0*(\d{1,3})\b/i);
+      if (promoMatch) return `${promoMatch[1].toUpperCase()} ${String(parseInt(promoMatch[2], 10))}`;
+      const numMatch = rawText.match(/(\d{1,3})\s*[\/\\|1]\s*(\d{2,3})/);
+      if (numMatch) return String(parseInt(numMatch[1], 10));
+      return null;
+    }
+
     async function runAntiHoloOCR(dataUrl) {
       if (typeof Tesseract === 'undefined') {
         hideLoading();
@@ -659,8 +756,7 @@
 
         const rawTop = (topRes.data.text || '').replace(/[^a-zA-ZáéíóúÁÉÍÓÚñÑüÜ0-9\s-]/g, ' ').replace(/\s+/g, ' ').trim();
         const rawBottom = (bottomRes.data.text || '').replace(/\s+/g, ' ').trim();
-        const numMatch = rawBottom.match(/(\d{1,3})\s*[\/\\|1]\s*(\d{2,3})/);
-        const cardLocalNum = numMatch ? String(parseInt(numMatch[1], 10)) : null;
+        const numHint = parseCardNumberHint(rawBottom);
         const stopWords = new Set(['basico', 'básico', 'fase', 'evolucion', 'evolución', 'de', 'ps', 'hp', 'tera']);
         const nameTokens = rawTop.split(' ').filter(w => w.length >= 3 && !stopWords.has(w.toLowerCase()));
         const candidateName = nameTokens.slice(0, 2).join(' ');
@@ -676,27 +772,16 @@
           const list = await res.json();
           if (Array.isArray(list)) candidates = list;
         }
-        if (cardLocalNum && candidates.length > 0) {
-          const exact = candidates.filter(c => String(parseInt(c.localId, 10)) === cardLocalNum);
+        if (numHint && candidates.length > 0) {
+          const cleanHint = numHint.replace(/^[A-Z]+\s*/, '');
+          const exact = candidates.filter(c => String(parseInt(c.localId, 10)) === cleanHint || c.localId === numHint);
           if (exact.length === 1) { hideLoading(); await selectTCGdexCard(exact[0].id); return; }
           if (exact.length > 1) candidates = exact;
         }
         hideLoading();
         if (candidates.length === 1) { await selectTCGdexCard(candidates[0].id); return; }
         if (candidates.length > 1) {
-          const hint = document.getElementById('ocr-detected-hint');
-          hint.textContent = `OCR: "${candidateName || 'Carta'}" ${numMatch ? `• Nº ${numMatch[1]}/${numMatch[2]}` : ''}`;
-          hint.classList.remove('hidden');
-          document.getElementById('search-results-list').innerHTML = candidates.slice(0, 12).map(c => `
-            <button onclick="selectTCGdexCard('${c.id}')" class="flex items-center gap-2 p-2 rounded-xl bg-slate-950 border border-slate-800 hover:border-indigo-500 text-left">
-              <img src="${c.image ? c.image + '/low.webp' : ''}" class="w-10 h-14 object-contain rounded bg-slate-900 shrink-0" />
-              <div class="min-w-0">
-                <p class="text-xs font-semibold text-white truncate">${c.name}</p>
-                <p class="text-[10px] text-slate-400 truncate">#${c.localId || ''}</p>
-              </div>
-            </button>
-          `).join('');
-          document.getElementById('search-results-box').classList.remove('hidden');
+          renderCandidatesList(candidates, `OCR: "${candidateName || 'Carta'}" ${numHint ? `• Nº ${numHint}` : ''}`);
           return;
         }
         if (candidateName) document.getElementById('manual-query').value = candidateName;
@@ -707,29 +792,53 @@
       }
     }
 
-    async function searchManualTCGdex() {
-      const q = document.getElementById('manual-query').value.trim();
-      if (!q) return;
-      document.getElementById('ocr-detected-hint').classList.add('hidden');
-      showLoading('Buscando en TCGdex ES...', q);
-      try {
-        const res = await fetch(`https://api.tcgdex.net/v2/es/cards?name=${encodeURIComponent(q)}`);
-        const cards = await res.json();
-        hideLoading();
-        if (!Array.isArray(cards) || cards.length === 0) {
-          alert('No se encontraron cartas con ese nombre en español.');
-          return;
-        }
-        document.getElementById('search-results-list').innerHTML = cards.slice(0, 12).map(c => `
+    function renderCandidatesList(cards, hintText = '') {
+      const hint = document.getElementById('ocr-detected-hint');
+      if (hintText) {
+        hint.textContent = hintText;
+        hint.classList.remove('hidden');
+      } else {
+        hint.classList.add('hidden');
+      }
+      document.getElementById('search-results-list').innerHTML = cards.slice(0, 12).map(c => {
+        const setCode = (c.id || '').split('-')[0]?.toUpperCase() || '';
+        return `
           <button onclick="selectTCGdexCard('${c.id}')" class="flex items-center gap-2 p-2 rounded-xl bg-slate-950 border border-slate-800 hover:border-indigo-500 text-left">
             <img src="${c.image ? c.image + '/low.webp' : ''}" class="w-10 h-14 object-contain rounded bg-slate-900 shrink-0" />
             <div class="min-w-0">
               <p class="text-xs font-semibold text-white truncate">${c.name}</p>
-              <p class="text-[10px] text-slate-400 truncate">#${c.localId || ''}</p>
+              <p class="text-[10px] text-indigo-300 truncate">${setCode} #${c.localId || ''}</p>
             </div>
           </button>
-        `).join('');
-        document.getElementById('search-results-box').classList.remove('hidden');
+        `;
+      }).join('');
+      document.getElementById('search-results-box').classList.remove('hidden');
+    }
+
+    async function searchManualTCGdex() {
+      const q = document.getElementById('manual-query').value.trim();
+      if (!q) return;
+      showLoading('Buscando en TCGdex ES...', q);
+      try {
+        const promoParts = q.match(/^([A-Za-z]{2,4})\s*0*(\d{1,3})$/);
+        const nameQuery = promoParts ? promoParts[1].toUpperCase() : q;
+        const res = await fetch(`https://api.tcgdex.net/v2/es/cards?name=${encodeURIComponent(nameQuery)}`);
+        let cards = await res.json();
+        hideLoading();
+        if (!Array.isArray(cards) || cards.length === 0) {
+          alert('No se encontraron cartas con ese texto en español.');
+          return;
+        }
+        if (promoParts) {
+          const targetNum = String(parseInt(promoParts[2], 10));
+          const filtered = cards.filter(c => String(parseInt(c.localId, 10)) === targetNum);
+          if (filtered.length > 0) cards = filtered;
+        }
+        if (cards.length === 1) {
+          await selectTCGdexCard(cards[0].id);
+          return;
+        }
+        renderCandidatesList(cards, `Resultados para "${q}"`);
       } catch (e) {
         hideLoading();
         alert('Error de conexión con TCGdex.');
@@ -751,6 +860,7 @@
         else if (/rara/i.test(rarity)) estPrice = 1.10;
 
         displayCardResult({
+          id: c.id,
           name: c.name,
           hp: c.hp || '--',
           set: `${c.set?.name || 'Expansión'} (${c.localId}/${c.set?.cardCount?.official || '?'})`,
@@ -766,7 +876,34 @@
       }
     }
 
-    function displayCardResult(card, hasUserPhoto) {
+    function pushSessionHistory(card) {
+      sessionHistory = [card, ...sessionHistory.filter(x => x.id !== card.id)].slice(0, 4);
+      renderSessionHistory();
+    }
+
+    function renderSessionHistory() {
+      const box = document.getElementById('session-history-box');
+      const list = document.getElementById('session-history-list');
+      if (!sessionHistory.length) {
+        box.classList.add('hidden');
+        return;
+      }
+      box.classList.remove('hidden');
+      list.innerHTML = sessionHistory.map((c, idx) => `
+        <button onclick="restoreSessionCard(${idx})" class="shrink-0 text-[11px] px-2.5 py-1 rounded-lg bg-slate-800 hover:bg-slate-700 text-slate-200 border border-slate-700">
+          ${c.name} ${c.number ? `#${c.number}` : ''}
+        </button>
+      `).join('');
+    }
+
+    function restoreSessionCard(idx) {
+      const c = sessionHistory[idx];
+      if (!c) return;
+      userPhotoDataUrl = null;
+      displayCardResult(c, false, false);
+    }
+
+    function displayCardResult(card, hasUserPhoto, addToHistory = true) {
       currentCard = { ...card };
       officialImgUrl = card.image;
       showingUserPhoto = false;
@@ -786,6 +923,8 @@
       document.getElementById('select-condition').value = '1';
       recalculatePrice();
       document.getElementById('result-box').classList.remove('hidden');
+
+      if (addToHistory) pushSessionHistory(currentCard);
     }
 
     function clearCurrentResult() {
@@ -817,22 +956,30 @@
       document.getElementById('res-price-range').textContent = `Horquilla orientativa: ${formatEur(finalPrice * 0.85)} – ${formatEur(finalPrice * 1.15)}`;
     }
 
-    function getCardmarketSearchString() {
+    function getCardSearchString() {
       if (!currentCard) return '';
-      const cleanNum = (currentCard.number || '').split('/')[0].replace(/^0+/, '').trim();
+      const rawNum = (currentCard.number || '').split('/')[0].trim();
+      const cleanNum = /^[A-Z]+\s*/i.test(rawNum)
+        ? rawNum.replace(/0+(\d+)/, '$1').toUpperCase()
+        : rawNum.replace(/^0+/, '');
       return cleanNum && cleanNum !== '?' ? `${currentCard.name} ${cleanNum}` : currentCard.name;
     }
 
     function openCardmarketSearch() {
       if (!currentCard) return;
-      const searchStr = getCardmarketSearchString();
-      const url = `https://www.cardmarket.com/es/Pokemon/Products/Search?searchString=${encodeURIComponent(searchStr)}`;
-      window.open(url, '_blank', 'noopener,noreferrer');
+      const q = getCardSearchString();
+      window.open(`https://www.cardmarket.com/es/Pokemon/Products/Search?searchString=${encodeURIComponent(q)}`, '_blank', 'noopener,noreferrer');
+    }
+
+    function openEbaySearch() {
+      if (!currentCard) return;
+      const q = `${getCardSearchString()} pokemon español`;
+      window.open(`https://www.ebay.es/sch/i.html?_nkw=${encodeURIComponent(q)}`, '_blank', 'noopener,noreferrer');
     }
 
     function copyCardQuery() {
       if (!currentCard) return;
-      const text = getCardmarketSearchString();
+      const text = getCardSearchString();
       navigator.clipboard?.writeText(text).then(() => {
         const fb = document.getElementById('copy-feedback');
         fb.classList.remove('hidden');
