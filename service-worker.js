@@ -1,4 +1,4 @@
-const CACHE_NAME = 'poketasador-es-v10';
+const CACHE_NAME = 'poketasador-es-v11';
 const ASSETS = [
   './',
   './index.html',
