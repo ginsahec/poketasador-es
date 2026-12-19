@@ -260,26 +260,34 @@
     </section>
   </main>
 
-  <!-- Modal Ajustes API Gemini (Opcional) -->
-  <div id="settings-modal" class="hidden fixed inset-0 z-50 bg-black/75 backdrop-blur-sm flex items-end sm:items-center justify-center p-4">
-    <div class="bg-slate-900 border border-slate-700 rounded-2xl max-w-md w-full p-5 space-y-4">
-      <div class="flex items-center justify-between">
-        <h3 class="font-bold text-base text-white">Motor de Reconocimiento</h3>
-        <button onclick="closeSettings()" class="text-slate-400 hover:text-white text-sm">Cerrar</button>
+<!-- Modal Ajustes API Gemini (BYOK — Solo en el navegador del usuario) -->
+<div id="settings-modal" class="hidden fixed inset-0 z-50 bg-black/75 backdrop-blur-sm flex items-end sm:items-center justify-center p-4">
+  <div class="bg-slate-900 border border-slate-700 rounded-2xl max-w-md w-full p-5 space-y-4">
+    <div class="flex items-center justify-between">
+      <h3 class="font-bold text-base text-white">Configuración — Motor IA</h3>
+      <button onclick="closeSettings()" class="text-slate-400 hover:text-white text-sm">Cerrar</button>
+    </div>
+
+    <div class="space-y-2">
+      <label for="gemini-key-input" class="block text-xs font-medium text-slate-200">Tu clave API de Gemini (opcional)</label>
+      <p class="text-[11px] text-slate-400 leading-relaxed">
+        Cada usuario debe introducir su propia clave. Se guarda solo en este navegador (no se comparte ni se envía a ningún servidor propio). Sin clave, la app sigue funcionando con OCR anti-holo y TCGdex ES.
+      </p>
+      <div class="relative flex items-center">
+        <input id="gemini-key-input" type="password" autocomplete="off" placeholder="AIzaSy..." class="w-full bg-slate-950 border border-slate-700 rounded-xl pl-3 pr-20 py-2.5 text-sm text-white focus:outline-none focus:border-indigo-500" />
+        <button type="button" id="toggle-key-btn" onclick="toggleKeyVisibility()" class="absolute right-2 text-[11px] font-medium text-slate-300 hover:text-white bg-slate-800 hover:bg-slate-700 px-2.5 py-1 rounded-lg border border-slate-700">
+          Mostrar
+        </button>
       </div>
-      <div class="space-y-2">
-        <label class="block text-xs font-medium text-slate-200">Clave API de Gemini (Opcional — Visión IA rápida)</label>
-        <p class="text-[11px] text-slate-400 leading-relaxed">
-          Se guarda solo en este navegador para identificar cartas difíciles o con brillos. Sin clave funciona con OCR local gratis.
-        </p>
-        <input id="gemini-key-input" type="password" placeholder="AIzaSy..." class="w-full bg-slate-950 border border-slate-700 rounded-xl px-3 py-2.5 text-sm text-white" />
-      </div>
-      <div class="flex justify-between items-center pt-1">
-        <button onclick="clearApiKey()" class="text-xs text-rose-400 px-2 py-2">Usar solo OCR local</button>
-        <button onclick="saveApiKey()" class="bg-indigo-600 hover:bg-indigo-500 text-white text-sm font-medium px-4 py-2 rounded-xl">Guardar clave</button>
-      </div>
+      <p id="settings-error" class="hidden text-[11px] text-rose-400"></p>
+    </div>
+
+    <div class="flex justify-between items-center pt-1 gap-2">
+      <button onclick="clearApiKey()" class="text-xs text-rose-400 px-2 py-2">Borrar / Solo OCR</button>
+      <button onclick="saveApiKey()" class="bg-indigo-600 hover:bg-indigo-500 text-white text-sm font-medium px-4 py-2 rounded-xl">Guardar clave</button>
     </div>
   </div>
+</div>
 
   <!-- Navegación Inferior (2 pestañas) -->
   <nav class="fixed bottom-0 inset-x-0 z-30 bg-slate-900/95 backdrop-blur border-t border-slate-800 safe-bottom">
