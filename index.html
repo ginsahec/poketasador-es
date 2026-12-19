@@ -1,1037 +1,542 @@
-<!DOCTYPE html>
-<html lang="es">
+<!doctype html>
+<html lang="es" class="dark">
 <head>
   <meta charset="UTF-8" />
-  <meta name="viewport" content="width=device-width, initial-scale=1.0, maximum-scale=1.0, user-scalable=no" />
+  <meta name="viewport" content="width=device-width, initial-scale=1.0, viewport-fit=cover" />
   <meta name="theme-color" content="#4f46e5" />
   <meta name="apple-mobile-web-app-capable" content="yes" />
   <meta name="apple-mobile-web-app-status-bar-style" content="black-translucent" />
-  <meta name="apple-mobile-web-app-title" content="PokéPrecio" />
-  <title>PokéPrecio ES — Consulta rápida y Glosario</title>
+  <title>PokéPrecio ES</title>
+
   <link rel="manifest" href="./manifest.json" />
+  <link rel="icon" type="image/png" sizes="192x192" href="./icons/icon-192.png" />
   <link rel="apple-touch-icon" href="./icons/icon-192.png" />
+
   <script src="https://cdn.tailwindcss.com"></script>
   <script src="https://cdn.jsdelivr.net/npm/tesseract.js@5/dist/tesseract.min.js"></script>
   <style>
-    body {
-      -webkit-tap-highlight-color: transparent;
-      font-family: -apple-system, BlinkMacSystemFont, "Segoe UI", Roboto, sans-serif;
-    }
-    .safe-bottom {
-      padding-bottom: calc(env(safe-area-inset-bottom) + 0.5rem);
-    }
+    body { padding-bottom: env(safe-area-inset-bottom); }
+    .card-frame { aspect-ratio: 63 / 88; }
   </style>
 </head>
-<body class="bg-slate-950 text-slate-100 min-h-screen flex flex-col">
+<body class="bg-slate-950 text-slate-100 min-h-screen flex flex-col antialiased">
 
   <!-- Cabecera -->
-  <header class="sticky top-0 z-30 bg-slate-900/95 backdrop-blur border-b border-slate-800 px-4 py-3 flex items-center justify-between">
-    <div class="flex items-center gap-2.5">
-      <div class="w-9 h-9 rounded-xl bg-indigo-600 flex items-center justify-center shadow-md shadow-indigo-950">
-        <svg class="w-5 h-5 text-white" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2">
-          <rect x="5" y="2" width="14" height="20" rx="2.5"></rect>
-          <path d="M12 8l1.2 2.4 2.6.4-1.9 1.8.5 2.6L12 14l-2.4 1.2.5-2.6-1.9-1.8 2.6-.4L12 8z"></path>
-        </svg>
-      </div>
+  <header class="sticky top-0 z-30 bg-slate-950/90 backdrop-blur border-b border-slate-800/80 px-4 py-3 flex items-center justify-between">
+    <div class="flex items-center gap-3">
+      <img src="./icons/icon-192.png" alt="PokéPrecio ES" class="w-9 h-9 rounded-xl object-contain bg-white p-0.5 shrink-0" />
       <div>
-        <h1 class="font-bold text-base leading-tight tracking-tight">PokéPrecio ES</h1>
-        <p class="text-[11px] text-slate-400">Cartas en español • Cardmarket, eBay y Glosario</p>
+        <h1 class="text-sm font-bold leading-tight text-white">PokéPrecio ES</h1>
+        <p class="text-[11px] text-slate-400">TCG en español · Sesión rápida</p>
       </div>
     </div>
-    <button onclick="openSettings()" class="p-2 rounded-lg bg-slate-800 hover:bg-slate-700 text-slate-300" title="Ajustes de API Gemini">
-      <svg class="w-5 h-5" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2">
-        <circle cx="12" cy="12" r="3"></circle>
-        <path d="M19.4 15a1.65 1.65 0 0 0 .33 1.82l.06.06a2 2 0 1 1-2.83 2.83l-.06-.06a1.65 1.65 0 0 0-1.82-.33 1.65 1.65 0 0 0-1 1.51V21a2 2 0 0 1-4 0v-.09A1.65 1.65 0 0 0 9 19.4a1.65 1.65 0 0 0-1.82.33l-.06.06a2 2 0 1 1-2.83-2.83l.06-.06a1.65 1.65 0 0 0 .33-1.82 1.65 1.65 0 0 0-1.51-1H3a2 2 0 0 1 0-4h.09A1.65 1.65 0 0 0 4.6 9a1.65 1.65 0 0 0-.33-1.82l-.06-.06a2 2 0 1 1 2.83-2.83l.06.06a1.65 1.65 0 0 0 1.82.33H9a1.65 1.65 0 0 0 1-1.51V3a2 2 0 0 1 4 0v.09a1.65 1.65 0 0 0 1 1.51 1.65 1.65 0 0 0 1.82-.33l.06-.06a2 2 0 1 1 2.83 2.83l-.06.06a1.65 1.65 0 0 0-.33 1.82V9a1.65 1.65 0 0 0 1.51 1H21a2 2 0 0 1 0 4h-.09a1.65 1.65 0 0 0-1.51 1z"></path>
-      </svg>
-    </button>
+    <div class="flex items-center gap-2">
+      <span id="api-badge" class="text-[11px] px-2.5 py-1 rounded-full border border-slate-700 bg-slate-900 text-slate-300">
+        Solo OCR
+      </span>
+      <button type="button" onclick="openSettings()" class="text-xs font-medium px-3 py-1.5 rounded-xl bg-slate-800 hover:bg-slate-700 text-slate-100 border border-slate-700">
+        Ajustes
+      </button>
+    </div>
   </header>
 
-  <!-- Contenido Principal -->
-  <main class="flex-1 max-w-lg w-full mx-auto px-4 pt-4 pb-24 space-y-5">
+  <!-- Contenido principal -->
+  <main class="flex-1 max-w-2xl w-full mx-auto px-4 py-5 space-y-5">
 
-    <!-- VISTA 1: ESCÁNER Y CONSULTA DE PRECIOS -->
-    <section id="view-scan" class="space-y-4">
-      <div class="bg-slate-900 border border-slate-800 rounded-2xl p-4 space-y-3">
-        <div class="flex items-center justify-between">
-          <span class="text-xs font-semibold uppercase tracking-wider text-indigo-400">Identificar carta ES</span>
-          <span id="api-badge" class="text-[11px] px-2 py-0.5 rounded-full bg-indigo-500/20 text-indigo-300">OCR Anti-Holo</span>
+    <!-- Pestañas -->
+    <div class="grid grid-cols-3 gap-1.5 bg-slate-900 p-1 rounded-2xl border border-slate-800">
+      <button id="tab-camera" type="button" onclick="switchTab('camera')" class="py-2 text-xs font-semibold rounded-xl bg-indigo-600 text-white">
+        Cámara
+      </button>
+      <button id="tab-search" type="button" onclick="switchTab('search')" class="py-2 text-xs font-semibold rounded-xl text-slate-400 hover:text-white">
+        Buscar
+      </button>
+      <button id="tab-glossary" type="button" onclick="switchTab('glossary')" class="py-2 text-xs font-semibold rounded-xl text-slate-400 hover:text-white">
+        Glosario
+      </button>
+    </div>
+
+    <!-- Vista Cámara / Recorte -->
+    <section id="view-camera" class="space-y-4">
+      <div class="bg-slate-900/90 border border-slate-800 rounded-2xl p-4 space-y-3">
+        <div class="flex items-center justify-between gap-2 flex-wrap">
+          <span class="text-xs font-medium text-slate-300">Escáner con recorte y filtro anti-holo</span>
+          <div class="flex items-center gap-2">
+            <button id="torch-btn" type="button" onclick="toggleTorch()" disabled class="text-xs px-2.5 py-1 rounded-lg bg-slate-800 text-slate-400 border border-slate-700 disabled:opacity-50">
+              Linterna
+            </button>
+            <button id="autocapture-btn" type="button" onclick="toggleAutoCapture()" class="text-xs px-2.5 py-1 rounded-lg bg-slate-800 text-slate-200 border border-slate-700">
+              Auto: OFF
+            </button>
+          </div>
         </div>
 
-        <div class="grid grid-cols-2 gap-2.5">
-          <label class="cursor-pointer bg-indigo-600 hover:bg-indigo-500 active:scale-[0.99] transition text-white font-medium text-sm py-3 px-3 rounded-xl flex items-center justify-center gap-2 shadow">
-            <svg class="w-5 h-5" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2">
-              <path d="M23 19a2 2 0 0 1-2 2H3a2 2 0 0 1-2-2V8a2 2 0 0 1 2-2h4l2-3h6l2 3h4a2 2 0 0 1 2 2z"></path>
-              <circle cx="12" cy="13" r="4"></circle>
-            </svg>
-            <span>Foto / Galería</span>
-            <input id="file-input" type="file" accept="image/*" class="hidden" onchange="handleImageUpload(event)" />
-          </label>
+        <div class="relative bg-black rounded-xl overflow-hidden border border-slate-800 flex items-center justify-center min-h-[260px]">
+          <video id="camera-video" playsinline autoplay muted class="w-full max-h-[380px] object-cover hidden"></video>
+          <canvas id="crop-canvas" class="w-full max-h-[380px] object-contain hidden"></canvas>
+          <div id="camera-placeholder" class="text-center p-6 space-y-2">
+            <p class="text-sm text-slate-300">Activa la cámara o sube una foto de la carta</p>
+            <p class="text-[11px] text-slate-500">Enfoca el nombre y el número inferior sin reflejos directos</p>
+          </div>
+          <div id="scan-guide" class="hidden pointer-events-none absolute inset-0 flex items-center justify-center">
+            <div class="card-frame w-44 sm:w-52 rounded-xl border-2 border-emerald-400/80 shadow-[0_0_0_9999px_rgba(2,6,23,0.45)]"></div>
+          </div>
+        </div>
 
-          <button onclick="toggleLiveCamera()" class="bg-slate-800 hover:bg-slate-700 active:scale-[0.99] transition text-slate-100 font-medium text-sm py-3 px-3 rounded-xl flex items-center justify-center gap-2 border border-slate-700">
-            <svg class="w-5 h-5 text-emerald-400" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2">
-              <polygon points="23 7 16 12 23 17 23 7"></polygon>
-              <rect x="1" y="5" width="15" height="14" rx="2" ry="2"></rect>
-            </svg>
-            <span>Cámara Live</span>
+        <div class="grid grid-cols-2 sm:grid-cols-3 gap-2">
+          <button id="start-cam-btn" type="button" onclick="startCamera()" class="py-2.5 px-3 rounded-xl bg-indigo-600 hover:bg-indigo-500 text-white text-xs font-semibold">
+            Iniciar cámara
+          </button>
+          <button id="capture-btn" type="button" onclick="captureFrame()" disabled class="py-2.5 px-3 rounded-xl bg-emerald-600 hover:bg-emerald-500 text-white text-xs font-semibold disabled:opacity-40">
+            Capturar
+          </button>
+          <label class="py-2.5 px-3 rounded-xl bg-slate-800 hover:bg-slate-700 text-slate-100 text-xs font-semibold text-center border border-slate-700 cursor-pointer col-span-2 sm:col-span-1">
+            Subir foto
+            <input type="file" accept="image/*" class="hidden" onchange="handleFileUpload(event)" />
+          </label>
+        </div>
+
+        <div id="status-bar" class="text-xs text-slate-400 bg-slate-950/70 border border-slate-800/80 rounded-xl px-3 py-2">
+          Listo. Puedes buscar por texto, subir una foto o usar la cámara.
+        </div>
+      </div>
+    </section>
+
+    <!-- Vista Búsqueda manual (TCGdex ES) -->
+    <section id="view-search" class="hidden space-y-4">
+      <div class="bg-slate-900/90 border border-slate-800 rounded-2xl p-4 space-y-3">
+        <label for="manual-query" class="block text-xs font-medium text-slate-300">Buscar carta en TCGdex (ES)</label>
+        <div class="flex gap-2">
+          <input id="manual-query" type="text" placeholder="Ej. Charizard, Pikachu, 004/165..." onkeydown="if(event.key==='Enter') searchTCGdex()" class="flex-1 bg-slate-950 border border-slate-700 rounded-xl px-3 py-2.5 text-sm text-white focus:outline-none focus:border-indigo-500" />
+          <button type="button" onclick="searchTCGdex()" class="px-4 py-2.5 rounded-xl bg-indigo-600 hover:bg-indigo-500 text-white text-sm font-semibold">
+            Buscar
           </button>
         </div>
-
-        <!-- Visor de Cámara Live con Marco de Detección de Carta -->
-        <div id="live-camera-box" class="hidden relative rounded-xl overflow-hidden bg-black border border-slate-700">
-          <video id="camera-video" autoplay playsinline class="w-full h-96 object-cover"></video>
-          <div class="absolute inset-0 pointer-events-none flex items-center justify-center">
-            <div id="card-guide-frame" class="w-56 h-80 border-[3px] border-amber-300/90 rounded-xl shadow-[0_0_0_9999px_rgba(0,0,0,0.58)] transition-all duration-200"></div>
-          </div>
-
-          <div class="absolute top-2.5 inset-x-0 flex items-center justify-between px-3 gap-2">
-            <span id="align-status-pill" class="pointer-events-none text-[11px] font-semibold text-amber-200 bg-slate-950/85 border border-amber-400/40 px-3 py-1 rounded-full transition-colors duration-200 truncate">
-              Coloca la carta dentro del marco
-            </span>
-            <div class="flex items-center gap-1.5 shrink-0">
-              <button id="torch-btn" onclick="toggleTorch()" class="hidden text-[11px] font-medium px-2.5 py-1 rounded-full bg-slate-950/85 border border-slate-700 text-slate-200">
-                Luz
-              </button>
-              <button id="auto-capture-btn" onclick="toggleAutoCapture()" class="text-[11px] font-medium px-2.5 py-1 rounded-full bg-slate-950/85 border border-slate-700 text-slate-300">
-                Auto: OFF
-              </button>
-            </div>
-          </div>
-
-          <div class="absolute bottom-3 inset-x-0 flex justify-center gap-3 px-4">
-            <button id="capture-btn" onclick="captureFromVideo()" class="bg-slate-700/80 text-slate-300 font-semibold text-sm px-5 py-2.5 rounded-full border border-slate-600 transition-all duration-200">
-              Escanear Carta
-            </button>
-            <button onclick="stopLiveCamera()" class="bg-slate-900/90 text-slate-200 text-sm px-4 py-2.5 rounded-full border border-slate-700">
-              Cerrar
-            </button>
-          </div>
-        </div>
-        <canvas id="capture-canvas" class="hidden"></canvas>
-
-        <!-- Búsqueda manual rápida -->
-        <div class="pt-2 border-t border-slate-800/80">
-          <div class="flex gap-2">
-            <input id="manual-query" type="text" placeholder="Buscar por nombre o promo (ej. Charizard, SVP 044...)" class="flex-1 bg-slate-950 border border-slate-700 rounded-xl px-3 py-2 text-sm text-white placeholder-slate-500 focus:outline-none focus:border-indigo-500" />
-            <button onclick="searchManualTCGdex()" class="bg-slate-800 hover:bg-slate-700 text-indigo-300 font-medium text-sm px-3.5 py-2 rounded-xl border border-slate-700">Buscar</button>
-          </div>
-        </div>
+        <div id="search-results" class="grid grid-cols-2 sm:grid-cols-3 gap-3 pt-1"></div>
       </div>
+    </section>
 
-      <!-- Historial efímero de sesión (no persiste al cerrar) -->
-      <div id="session-history-box" class="hidden bg-slate-900/70 border border-slate-800/80 rounded-2xl px-3.5 py-2.5">
-        <div class="flex items-center justify-between mb-1.5">
-          <span class="text-[11px] font-semibold uppercase tracking-wider text-slate-400">Consultadas en esta sesión</span>
-          <button onclick="sessionHistory = []; renderSessionHistory();" class="text-[10px] text-slate-500 hover:text-slate-300">Limpiar</button>
-        </div>
-        <div id="session-history-list" class="flex gap-1.5 overflow-x-auto pb-0.5"></div>
-      </div>
-
-      <!-- Estado de carga -->
-      <div id="loading-box" class="hidden bg-slate-900 border border-indigo-500/40 rounded-2xl p-6 text-center space-y-2">
-        <div class="w-8 h-8 border-2 border-indigo-500 border-t-transparent rounded-full animate-spin mx-auto"></div>
-        <p id="loading-text" class="text-sm text-slate-300 font-medium">Identificando carta...</p>
-        <p id="loading-sub" class="text-[11px] text-slate-500"></p>
-      </div>
-
-      <!-- Resultados múltiples con desambiguación -->
-      <div id="search-results-box" class="hidden bg-slate-900 border border-slate-800 rounded-2xl p-4 space-y-2.5">
-        <div class="flex items-center justify-between">
-          <div>
-            <h3 class="text-xs font-semibold uppercase text-slate-300">Selecciona la carta exacta</h3>
-            <p id="ocr-detected-hint" class="text-[11px] text-indigo-400 hidden"></p>
-          </div>
-          <button onclick="document.getElementById('search-results-box').classList.add('hidden')" class="text-xs text-slate-500">Cerrar</button>
-        </div>
-        <div id="search-results-list" class="grid grid-cols-2 gap-2 max-h-64 overflow-y-auto"></div>
-      </div>
-
-      <!-- Resultado y Consulta de Precio (Sin guardar nada) -->
-      <div id="result-box" class="hidden bg-slate-900 border border-slate-800 rounded-2xl p-4 space-y-4">
-        <div class="flex gap-3.5">
-          <div class="w-28 shrink-0 space-y-1.5">
-            <img id="res-image" src="" alt="Carta" class="w-full rounded-xl border border-slate-700 bg-slate-950 object-contain aspect-[63/88]" />
-            <button id="toggle-photo-btn" onclick="togglePhotoSource()" class="hidden w-full text-[11px] py-1 rounded-lg bg-slate-800 text-slate-300 hover:bg-slate-700">Ver mi foto</button>
-          </div>
-
-          <div class="flex-1 min-w-0 space-y-1.5">
-            <div class="flex items-start justify-between gap-2">
-              <h2 id="res-name" class="font-bold text-lg text-white leading-snug truncate">Nombre Carta</h2>
-              <span id="res-hp" class="text-xs font-bold px-2 py-0.5 rounded bg-rose-500/20 text-rose-300 shrink-0">PS --</span>
-            </div>
-            <p id="res-set" class="text-xs text-slate-400">Expansión • Número</p>
-
-            <div class="flex flex-wrap items-center gap-1.5 pt-1">
-              <span id="res-rarity" class="text-[11px] px-2 py-0.5 rounded-md bg-amber-500/15 text-amber-300 border border-amber-500/30">Rareza</span>
-              <button onclick="jumpToGlossary('Rareza')" class="text-[11px] px-1.5 py-0.5 rounded-md bg-slate-800 text-slate-400 hover:text-white">?</button>
-              <button onclick="jumpToGlossary('Carta Secreta (Secret Rare)')" class="text-[11px] px-1.5 py-0.5 rounded-md bg-slate-800 text-slate-400 hover:text-white">Secreta</button>
-            </div>
-
-            <!-- Estimación orientativa -->
-            <div class="mt-2 p-2.5 rounded-xl bg-emerald-950/40 border border-emerald-500/30">
-              <div class="flex items-baseline justify-between">
-                <span class="text-xs text-emerald-300">Estimación orientativa</span>
-                <span id="res-price" class="text-2xl font-extrabold text-emerald-400">0,00 €</span>
-              </div>
-              <p id="res-price-range" class="text-[11px] text-slate-400 mt-0.5">No es precio de mercado en vivo</p>
-            </div>
-          </div>
-        </div>
-
-        <!-- Ajustes rápidos de acabado y estado -->
-        <div class="grid grid-cols-2 gap-3 pt-2 border-t border-slate-800">
-          <div>
-            <label class="text-[11px] text-slate-400 flex items-center justify-between mb-1">
-              <span>Acabado</span>
-              <button onclick="jumpToGlossary('Reverse Holo')" class="text-indigo-400 underline">Info</button>
-            </label>
-            <select id="select-finish" onchange="recalculatePrice()" class="w-full bg-slate-950 border border-slate-700 rounded-xl px-2.5 py-2 text-xs text-white">
-              <option value="1">Normal / Estándar</option>
-              <option value="1.35">Reverse Holo (+35%)</option>
-              <option value="1.6">Holo / Especial (+60%)</option>
-            </select>
-          </div>
-          <div>
-            <label class="text-[11px] text-slate-400 flex items-center justify-between mb-1">
-              <span>Estado (Cardmarket)</span>
-              <button onclick="jumpToGlossary('Near Mint')" class="text-indigo-400 underline">Info</button>
-            </label>
-            <select id="select-condition" onchange="recalculatePrice()" class="w-full bg-slate-950 border border-slate-700 rounded-xl px-2.5 py-2 text-xs text-white">
-              <option value="1.15">MT — Mint</option>
-              <option value="1" selected>NM — Near Mint</option>
-              <option value="0.75">EX — Excellent</option>
-              <option value="0.55">GD — Good</option>
-              <option value="0.35">PL — Played</option>
-            </select>
-          </div>
-        </div>
-
-        <!-- Consulta directa en Cardmarket y eBay ES (sin scraping) -->
-        <div class="space-y-2 pt-1">
-          <div class="grid grid-cols-1 sm:grid-cols-2 gap-2">
-            <button onclick="openCardmarketSearch()" class="bg-amber-500 hover:bg-amber-400 active:scale-[0.99] transition text-slate-950 font-bold text-sm py-3 px-4 rounded-xl flex items-center justify-center gap-2 shadow">
-              <svg class="w-4 h-4" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.5">
-                <path d="M18 13v6a2 2 0 0 1-2 2H5a2 2 0 0 1-2-2V8a2 2 0 0 1 2-2h6"></path>
-                <polyline points="15 3 21 3 21 9"></polyline>
-                <line x1="10" y1="14" x2="21" y2="3"></line>
-              </svg>
-              <span>Cardmarket ES</span>
-            </button>
-            <button onclick="openEbaySearch()" class="bg-sky-500/20 hover:bg-sky-500/30 active:scale-[0.99] transition text-sky-200 border border-sky-500/40 font-semibold text-sm py-3 px-4 rounded-xl flex items-center justify-center gap-2">
-              <span>eBay España</span>
-            </button>
-          </div>
-
-          <div class="flex gap-2">
-            <button onclick="copyCardQuery()" class="flex-1 bg-slate-800 hover:bg-slate-700 text-slate-200 text-xs font-medium py-2 px-3 rounded-xl border border-slate-700">
-              Copiar nombre + número
-            </button>
-            <button onclick="clearCurrentResult()" class="bg-slate-800 hover:bg-slate-700 text-slate-300 text-xs font-medium py-2 px-3.5 rounded-xl border border-slate-700">
-              Nueva consulta
-            </button>
-          </div>
-          <p id="copy-feedback" class="hidden text-[11px] text-center text-emerald-400">Copiado al portapapeles para filtrar rápido.</p>
-        </div>
-
-        <!-- Resumen breve -->
-        <div class="p-3 rounded-xl bg-slate-950/70 border border-slate-800/80 text-xs text-slate-300 space-y-1">
-          <p class="font-semibold text-indigo-300">Datos clave</p>
-          <p id="res-summary">Detalles de la carta.</p>
+    <!-- Vista Glosario -->
+    <section id="view-glossary" class="hidden space-y-3">
+      <div class="bg-slate-900/90 border border-slate-800 rounded-2xl p-4 space-y-3 text-xs">
+        <h2 class="text-sm font-bold text-white">Glosario rápido TCG</h2>
+        <div class="space-y-2 text-slate-300">
+          <p><strong class="text-white">Mint / Near Mint (NM):</strong> Estado impecable o con mínimas marcas casi imperceptibles.</p>
+          <p><strong class="text-white">Excellent / Lightly Played (EX/LP):</strong> Ligeros roces en bordes o esquinas.</p>
+          <p><strong class="text-white">Reverse Holo:</strong> Brillo holográfico en el cuerpo de la carta, excluyendo la ilustración.</p>
+          <p><strong class="text-white">Full Art / Alt Art:</strong> Ilustración extendida a toda la carta o arte alternativo.</p>
+          <p><strong class="text-white">1.ª Edición / Unlimited:</strong> Tirada original marcada frente a reimpresiones posteriores.</p>
         </div>
       </div>
     </section>
 
-    <!-- VISTA 2: GLOSARIO -->
-    <section id="view-glossary" class="hidden space-y-4">
-      <div class="bg-slate-900 border border-slate-800 rounded-2xl p-4 space-y-3">
-        <div>
-          <h2 class="font-bold text-base text-white">Glosario del Coleccionista</h2>
-          <p class="text-xs text-slate-400">Guía rápida sobre estados, rarezas, numeración y valoración en español.</p>
-        </div>
-        <input id="glossary-search" type="text" oninput="renderGlossary()" placeholder="Buscar término (ej. Near Mint, Secreta, Reverse...)" class="w-full bg-slate-950 border border-slate-700 rounded-xl px-3.5 py-2 text-sm text-white placeholder-slate-500 focus:outline-none focus:border-indigo-500" />
-        <div class="flex gap-1.5 overflow-x-auto pb-1">
-          <button onclick="setGlossaryCat('all')" class="g-cat-btn text-xs px-3 py-1 rounded-full bg-indigo-600 text-white shrink-0" data-cat="all">Todos</button>
-          <button onclick="setGlossaryCat('estado')" class="g-cat-btn text-xs px-3 py-1 rounded-full bg-slate-800 text-slate-300 shrink-0" data-cat="estado">Estados</button>
-          <button onclick="setGlossaryCat('rareza')" class="g-cat-btn text-xs px-3 py-1 rounded-full bg-slate-800 text-slate-300 shrink-0" data-cat="rareza">Rarezas</button>
-          <button onclick="setGlossaryCat('datos')" class="g-cat-btn text-xs px-3 py-1 rounded-full bg-slate-800 text-slate-300 shrink-0" data-cat="datos">Datos y Mercado</button>
+    <!-- Ficha de carta seleccionada + enlaces directos -->
+    <section id="card-detail" class="hidden bg-slate-900 border border-slate-800 rounded-2xl p-4 space-y-4">
+      <div class="flex gap-4 items-start">
+        <img id="detail-img" src="" alt="Carta" class="w-24 rounded-xl border border-slate-700 bg-slate-950 object-contain shrink-0" />
+        <div class="flex-1 min-w-0 space-y-1.5">
+          <h2 id="detail-name" class="text-base font-bold text-white truncate"></h2>
+          <p id="detail-meta" class="text-xs text-slate-400"></p>
+          <div class="grid grid-cols-2 gap-2 pt-2">
+            <select id="detail-condition" onchange="renderMarketLinks()" class="bg-slate-950 border border-slate-700 rounded-xl px-2.5 py-2 text-xs text-white">
+              <option value="Near Mint">Near Mint (NM)</option>
+              <option value="Excellent">Excellent (EX)</option>
+              <option value="Good">Good (GD)</option>
+              <option value="Played">Played (PL)</option>
+            </select>
+            <select id="detail-finish" onchange="renderMarketLinks()" class="bg-slate-950 border border-slate-700 rounded-xl px-2.5 py-2 text-xs text-white">
+              <option value="Normal">Normal</option>
+              <option value="Holo">Holo</option>
+              <option value="Reverse Holo">Reverse Holo</option>
+            </select>
+          </div>
         </div>
       </div>
-
-      <div id="glossary-list" class="space-y-2.5"></div>
+      <div class="grid grid-cols-2 gap-2.5">
+        <a id="link-cardmarket" href="#" target="_blank" rel="noopener noreferrer" class="text-center py-2.5 px-3 rounded-xl bg-emerald-600 hover:bg-emerald-500 text-white text-xs font-semibold">
+          Buscar en Cardmarket ES
+        </a>
+        <a id="link-ebay" href="#" target="_blank" rel="noopener noreferrer" class="text-center py-2.5 px-3 rounded-xl bg-sky-600 hover:bg-sky-500 text-white text-xs font-semibold">
+          Buscar en eBay ES
+        </a>
+      </div>
     </section>
+
+    <!-- Historial de sesión (solo en memoria) -->
+    <section class="bg-slate-900/70 border border-slate-800 rounded-2xl p-4 space-y-2.5">
+      <div class="flex items-center justify-between">
+        <h2 class="text-xs font-bold uppercase tracking-wider text-slate-400">Historial de sesión</h2>
+        <button type="button" onclick="clearSessionHistory()" class="text-[11px] text-slate-400 hover:text-rose-400">Limpiar</button>
+      </div>
+      <div id="session-history" class="flex gap-2 overflow-x-auto pb-1 text-xs text-slate-500">
+        Sin consultas en esta sesión.
+      </div>
+    </section>
+
   </main>
 
-<!-- Modal Ajustes API Gemini (BYOK — Solo en el navegador del usuario) -->
-<div id="settings-modal" class="hidden fixed inset-0 z-50 bg-black/75 backdrop-blur-sm flex items-end sm:items-center justify-center p-4">
-  <div class="bg-slate-900 border border-slate-700 rounded-2xl max-w-md w-full p-5 space-y-4">
-    <div class="flex items-center justify-between">
-      <h3 class="font-bold text-base text-white">Configuración — Motor IA</h3>
-      <button onclick="closeSettings()" class="text-slate-400 hover:text-white text-sm">Cerrar</button>
-    </div>
-
-    <div class="space-y-2">
-      <label for="gemini-key-input" class="block text-xs font-medium text-slate-200">Tu clave API de Gemini (opcional)</label>
-      <p class="text-[11px] text-slate-400 leading-relaxed">
-        Cada usuario debe introducir su propia clave. Se guarda solo en este navegador (no se comparte ni se envía a ningún servidor propio). Sin clave, la app sigue funcionando con OCR anti-holo y TCGdex ES.
-      </p>
-      <div class="relative flex items-center">
-        <input id="gemini-key-input" type="password" autocomplete="off" placeholder="AIzaSy..." class="w-full bg-slate-950 border border-slate-700 rounded-xl pl-3 pr-20 py-2.5 text-sm text-white focus:outline-none focus:border-indigo-500" />
-        <button type="button" id="toggle-key-btn" onclick="toggleKeyVisibility()" class="absolute right-2 text-[11px] font-medium text-slate-300 hover:text-white bg-slate-800 hover:bg-slate-700 px-2.5 py-1 rounded-lg border border-slate-700">
-          Mostrar
-        </button>
+  <!-- Modal Ajustes API Gemini (BYOK — Solo en el navegador del usuario) -->
+  <div id="settings-modal" class="hidden fixed inset-0 z-50 bg-black/75 backdrop-blur-sm flex items-end sm:items-center justify-center p-4">
+    <div class="bg-slate-900 border border-slate-700 rounded-2xl max-w-md w-full p-5 space-y-4">
+      <div class="flex items-center justify-between">
+        <h3 class="font-bold text-base text-white">Configuración — Motor IA</h3>
+        <button type="button" onclick="closeSettings()" class="text-slate-400 hover:text-white text-sm">Cerrar</button>
       </div>
-      <p id="settings-error" class="hidden text-[11px] text-rose-400"></p>
-    </div>
 
-    <div class="flex justify-between items-center pt-1 gap-2">
-      <button onclick="clearApiKey()" class="text-xs text-rose-400 px-2 py-2">Borrar / Solo OCR</button>
-      <button onclick="saveApiKey()" class="bg-indigo-600 hover:bg-indigo-500 text-white text-sm font-medium px-4 py-2 rounded-xl">Guardar clave</button>
+      <div class="space-y-2">
+        <label for="gemini-key-input" class="block text-xs font-medium text-slate-200">Tu clave API de Gemini (opcional)</label>
+        <p class="text-[11px] text-slate-400 leading-relaxed">
+          Cada usuario debe introducir su propia clave. Se guarda solo en este navegador (no se comparte ni se envía a ningún servidor propio). Sin clave, la app sigue funcionando con OCR anti-holo y TCGdex ES.
+        </p>
+        <div class="relative flex items-center">
+          <input id="gemini-key-input" type="password" autocomplete="off" placeholder="AIzaSy..." class="w-full bg-slate-950 border border-slate-700 rounded-xl pl-3 pr-20 py-2.5 text-sm text-white focus:outline-none focus:border-indigo-500" />
+          <button type="button" id="toggle-key-btn" onclick="toggleKeyVisibility()" class="absolute right-2 text-[11px] font-medium text-slate-300 hover:text-white bg-slate-800 hover:bg-slate-700 px-2.5 py-1 rounded-lg border border-slate-700">
+            Mostrar
+          </button>
+        </div>
+        <p id="settings-error" class="hidden text-[11px] text-rose-400"></p>
+      </div>
+
+      <div class="flex justify-between items-center pt-1 gap-2">
+        <button type="button" onclick="clearApiKey()" class="text-xs text-rose-400 px-2 py-2">Borrar / Solo OCR</button>
+        <button type="button" onclick="saveApiKey()" class="bg-indigo-600 hover:bg-indigo-500 text-white text-sm font-medium px-4 py-2 rounded-xl">Guardar clave</button>
+      </div>
     </div>
   </div>
-</div>
-
-  <!-- Navegación Inferior (2 pestañas) -->
-  <nav class="fixed bottom-0 inset-x-0 z-30 bg-slate-900/95 backdrop-blur border-t border-slate-800 safe-bottom">
-    <div class="max-w-lg mx-auto grid grid-cols-2">
-      <button onclick="switchTab('scan')" id="nav-scan" class="py-2.5 flex flex-col items-center gap-1 text-indigo-400">
-        <svg class="w-5 h-5" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2">
-          <path d="M3 7V5a2 2 0 0 1 2-2h2M17 3h2a2 2 0 0 1 2 2v2M21 17v2a2 2 0 0 1-2 2h-2M7 21H5a2 2 0 0 1-2-2v-2"></path>
-          <circle cx="12" cy="12" r="3"></circle>
-        </svg>
-        <span class="text-[11px] font-medium">Escanear</span>
-      </button>
-
-      <button onclick="switchTab('glossary')" id="nav-glossary" class="py-2.5 flex flex-col items-center gap-1 text-slate-400">
-        <svg class="w-5 h-5" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2">
-          <circle cx="12" cy="12" r="10"></circle>
-          <path d="M9.09 9a3 3 0 0 1 5.83 1c0 2-3 3-3 3"></path>
-          <line x1="12" y1="17" x2="12.01" y2="17"></line>
-        </svg>
-        <span class="text-[11px] font-medium">Glosario</span>
-      </button>
-    </div>
-  </nav>
 
   <script>
+    const STORAGE_KEY = 'gemini_api_key';
+    let stream = null;
+    let track = null;
+    let torchOn = false;
+    let autoTimer = null;
+    let activeCard = null;
+    let sessionHistory = [];
+
+    function switchTab(tab) {
+      ['camera', 'search', 'glossary'].forEach(t => {
+        document.getElementById(`view-${t}`).classList.toggle('hidden', t !== tab);
+        const btn = document.getElementById(`tab-${t}`);
+        btn.className = t === tab
+          ? 'py-2 text-xs font-semibold rounded-xl bg-indigo-600 text-white'
+          : 'py-2 text-xs font-semibold rounded-xl text-slate-400 hover:text-white';
+      });
+      if (tab !== 'camera') stopAutoCapture();
+    }
+
+    function setStatus(msg) {
+      document.getElementById('status-bar').textContent = msg;
+    }
+
+    function updateApiBadge() {
+      const badge = document.getElementById('api-badge');
+      const hasKey = Boolean(localStorage.getItem(STORAGE_KEY));
+      badge.textContent = hasKey ? 'Gemini BYOK' : 'Solo OCR';
+      badge.className = hasKey
+        ? 'text-[11px] px-2.5 py-1 rounded-full border border-emerald-700/70 bg-emerald-950/70 text-emerald-300'
+        : 'text-[11px] px-2.5 py-1 rounded-full border border-slate-700 bg-slate-900 text-slate-300';
+    }
+
+    // --- Ajustes BYOK + Mostrar/Ocultar ---
+    function setKeyVisibility(visible) {
+      const input = document.getElementById('gemini-key-input');
+      const btn = document.getElementById('toggle-key-btn');
+      if (!input || !btn) return;
+      input.type = visible ? 'text' : 'password';
+      btn.textContent = visible ? 'Ocultar' : 'Mostrar';
+    }
+
+    function toggleKeyVisibility() {
+      const input = document.getElementById('gemini-key-input');
+      if (!input) return;
+      setKeyVisibility(input.type === 'password');
+    }
+
+    function openSettings() {
+      document.getElementById('settings-error').classList.add('hidden');
+      document.getElementById('gemini-key-input').value = localStorage.getItem(STORAGE_KEY) || '';
+      setKeyVisibility(false);
+      document.getElementById('settings-modal').classList.remove('hidden');
+    }
+
+    function closeSettings() {
+      setKeyVisibility(false);
+      document.getElementById('settings-modal').classList.add('hidden');
+    }
+
+    function saveApiKey() {
+      const errEl = document.getElementById('settings-error');
+      const val = document.getElementById('gemini-key-input').value.trim();
+
+      if (!val) {
+        localStorage.removeItem(STORAGE_KEY);
+        updateApiBadge();
+        closeSettings();
+        return;
+      }
+
+      if (!val.startsWith('AIza') || val.length < 25) {
+        errEl.textContent = 'Revisa la clave: normalmente empieza por "AIza" y no lleva espacios.';
+        errEl.classList.remove('hidden');
+        return;
+      }
+
+      errEl.classList.add('hidden');
+      localStorage.setItem(STORAGE_KEY, val);
+      updateApiBadge();
+      closeSettings();
+    }
+
+    function clearApiKey() {
+      localStorage.removeItem(STORAGE_KEY);
+      document.getElementById('gemini-key-input').value = '';
+      document.getElementById('settings-error').classList.add('hidden');
+      setKeyVisibility(false);
+      updateApiBadge();
+      closeSettings();
+    }
+
+    // --- Cámara, linterna y recorte ---
+    async function startCamera() {
+      try {
+        stream = await navigator.mediaDevices.getUserMedia({
+          video: { facingMode: { ideal: 'environment' }, width: { ideal: 1280 }, height: { ideal: 720 } },
+          audio: false
+        });
+        const video = document.getElementById('camera-video');
+        video.srcObject = stream;
+        video.classList.remove('hidden');
+        document.getElementById('crop-canvas').classList.add('hidden');
+        document.getElementById('camera-placeholder').classList.add('hidden');
+        document.getElementById('scan-guide').classList.remove('hidden');
+        document.getElementById('capture-btn').disabled = false;
+
+        track = stream.getVideoTracks()[0];
+        const caps = track.getCapabilities ? track.getCapabilities() : {};
+        const torchBtn = document.getElementById('torch-btn');
+        torchBtn.disabled = !caps.torch;
+        setStatus('Cámara activa. Centra la carta y pulsa Capturar.');
+      } catch (e) {
+        setStatus('No se pudo acceder a la cámara. Puedes usar "Subir foto" o "Buscar".');
+      }
+    }
+
+    async function toggleTorch() {
+      if (!track || !track.applyConstraints) return;
+      torchOn = !torchOn;
+      try {
+        await track.applyConstraints({ advanced: [{ torch: torchOn }] });
+        document.getElementById('torch-btn').textContent = torchOn ? 'Linterna: ON' : 'Linterna';
+      } catch {
+        torchOn = false;
+      }
+    }
+
+    function toggleAutoCapture() {
+      const btn = document.getElementById('autocapture-btn');
+      if (autoTimer) {
+        stopAutoCapture();
+        return;
+      }
+      btn.textContent = 'Auto: ON';
+      btn.classList.add('border-emerald-500', 'text-emerald-300');
+      autoTimer = setInterval(() => {
+        if (!document.getElementById('capture-btn').disabled) captureFrame();
+      }, 3500);
+      setStatus('Autocaptura activada cada 3,5 s.');
+    }
+
+    function stopAutoCapture() {
+      if (autoTimer) {
+        clearInterval(autoTimer);
+        autoTimer = null;
+      }
+      const btn = document.getElementById('autocapture-btn');
+      btn.textContent = 'Auto: OFF';
+      btn.classList.remove('border-emerald-500', 'text-emerald-300');
+    }
+
+    function applyAntiHoloCanvas(source, sw, sh, maxSide = 1024) {
+      const scale = Math.min(1, maxSide / Math.max(sw, sh));
+      const canvas = document.getElementById('crop-canvas');
+      canvas.width = Math.round(sw * scale);
+      canvas.height = Math.round(sh * scale);
+      const ctx = canvas.getContext('2d');
+      ctx.filter = 'grayscale(1) contrast(1.45) brightness(1.05)';
+      ctx.drawImage(source, 0, 0, canvas.width, canvas.height);
+      ctx.filter = 'none';
+      canvas.classList.remove('hidden');
+      return canvas;
+    }
+
+    async function captureFrame() {
+      const video = document.getElementById('camera-video');
+      if (!video.videoWidth) return;
+      stopAutoCapture();
+      const canvas = applyAntiHoloCanvas(video, video.videoWidth, video.videoHeight);
+      video.classList.add('hidden');
+      document.getElementById('scan-guide').classList.add('hidden');
+      await runIdentification(canvas);
+    }
+
+    async function handleFileUpload(event) {
+      const file = event.target.files?.[0];
+      if (!file) return;
+      stopAutoCapture();
+      const img = new Image();
+      img.onload = async () => {
+        const canvas = applyAntiHoloCanvas(img, img.width, img.height);
+        document.getElementById('camera-video').classList.add('hidden');
+        document.getElementById('camera-placeholder').classList.add('hidden');
+        document.getElementById('scan-guide').classList.add('hidden');
+        await runIdentification(canvas);
+      };
+      img.src = URL.createObjectURL(file);
+    }
+
+    async function runIdentification(canvas) {
+      setStatus('Leyendo texto con OCR anti-holo...');
+      let candidateName = '';
+      try {
+        const { data } = await Tesseract.recognize(canvas, 'spa+eng');
+        const lines = (data.text || '')
+          .split('\n')
+          .map(l => l.replace(/[^A-Za-zÁÉÍÓÚÜÑáéíóúüñ0-9/\-\s]/g, '').trim())
+          .filter(l => l.length >= 3);
+        candidateName = lines[0] || '';
+      } catch {
+        candidateName = '';
+      }
+
+      const apiKey = localStorage.getItem(STORAGE_KEY);
+      if (!candidateName && apiKey) {
+        setStatus('OCR sin coincidencia clara; consultando Gemini BYOK...');
+        const base64 = canvas.toDataURL('image/jpeg', 0.82).split(',')[1];
+        candidateName = await identifyWithGemini(base64, apiKey);
+      }
+
+      if (candidateName) {
+        setStatus(`Detectado: "${candidateName}". Buscando en TCGdex ES...`);
+        document.getElementById('manual-query').value = candidateName;
+        await searchTCGdex(candidateName);
+      } else {
+        setStatus('No se detectó texto con claridad. Prueba la pestaña Buscar.');
+      }
+    }
+
+    async function identifyWithGemini(base64, apiKey) {
+      try {
+        const url = `https://generativelanguage.googleapis.com/v1beta/models/gemini-2.5-flash:generateContent?key=${encodeURIComponent(apiKey)}`;
+        const res = await fetch(url, {
+          method: 'POST',
+          headers: { 'Content-Type': 'application/json' },
+          body: JSON.stringify({
+            contents: [{
+              parts: [
+                { text: 'Devuelve únicamente el nombre exacto de la carta Pokémon TCG en español y su número de set si es visible, sin explicaciones.' },
+                { inline_data: { mime_type: 'image/jpeg', data: base64 } }
+              ]
+            }]
+          })
+        });
+        if (!res.ok) return '';
+        const json = await res.json();
+        return (json.candidates?.[0]?.content?.parts?.[0]?.text || '').trim();
+      } catch {
+        return '';
+      }
+    }
+
+    // --- Búsqueda TCGdex ES ---
+    async function searchTCGdex(overrideQuery) {
+      const q = (overrideQuery ?? document.getElementById('manual-query').value).trim();
+      if (!q) return;
+      const container = document.getElementById('search-results');
+      container.innerHTML = '<p class="text-xs text-slate-400 col-span-full">Buscando...</p>';
+      switchTab('search');
+
+      try {
+        const res = await fetch(`https://api.tcgdex.net/v2/es/cards?name=${encodeURIComponent(q)}`);
+        const cards = await res.json();
+        if (!Array.isArray(cards) || cards.length === 0) {
+          container.innerHTML = '<p class="text-xs text-slate-400 col-span-full">Sin resultados en ES.</p>';
+          return;
+        }
+        container.innerHTML = '';
+        cards.slice(0, 9).forEach(card => {
+          const imgUrl = card.image ? `${card.image}/low.webp` : '';
+          const div = document.createElement('button');
+          div.type = 'button';
+          div.className = 'text-left bg-slate-950 border border-slate-800 hover:border-indigo-500 rounded-xl p-2 space-y-1.5';
+          div.innerHTML = `
+            ${imgUrl ? `<img src="${imgUrl}" alt="${card.name}" class="w-full card-frame object-contain rounded-lg bg-slate-900" />` : ''}
+            <p class="text-xs font-semibold text-white truncate">${card.name}</p>
+            <p class="text-[10px] text-slate-400 truncate">${card.localId || ''}</p>
+          `;
+          div.onclick = () => selectCard(card);
+          container.appendChild(div);
+        });
+      } catch {
+        container.innerHTML = '<p class="text-xs text-rose-400 col-span-full">Error al consultar TCGdex.</p>';
+      }
+    }
+
+    function selectCard(card) {
+      activeCard = card;
+      document.getElementById('detail-img').src = card.image ? `${card.image}/high.webp` : '';
+      document.getElementById('detail-name').textContent = card.name || 'Carta';
+      document.getElementById('detail-meta').textContent = `ID: ${card.id || ''} · Nº ${card.localId || '-'}`;
+      document.getElementById('card-detail').classList.remove('hidden');
+      renderMarketLinks();
+      pushSessionHistory(card);
+    }
+
+    function renderMarketLinks() {
+      if (!activeCard) return;
+      const cond = document.getElementById('detail-condition').value;
+      const finish = document.getElementById('detail-finish').value;
+      const query = `${activeCard.name} ${activeCard.localId || ''} pokemon es ${finish} ${cond}`.trim();
+
+      document.getElementById('link-cardmarket').href =
+        `https://www.cardmarket.com/es/Pokemon/Products/Search?searchString=${encodeURIComponent(activeCard.name || query)}`;
+      document.getElementById('link-ebay').href =
+        `https://www.ebay.es/sch/i.html?_nkw=${encodeURIComponent(query)}`;
+    }
+
+    function pushSessionHistory(card) {
+      sessionHistory = [card, ...sessionHistory.filter(c => c.id !== card.id)].slice(0, 12);
+      renderSessionHistory();
+    }
+
+    function clearSessionHistory() {
+      sessionHistory = [];
+      renderSessionHistory();
+    }
+
+    function renderSessionHistory() {
+      const el = document.getElementById('session-history');
+      if (!sessionHistory.length) {
+        el.innerHTML = '<span class="text-xs text-slate-500">Sin consultas en esta sesión.</span>';
+        return;
+      }
+      el.innerHTML = '';
+      sessionHistory.forEach(c => {
+        const chip = document.createElement('button');
+        chip.type = 'button';
+        chip.className = 'shrink-0 px-3 py-1.5 rounded-xl bg-slate-950 border border-slate-800 hover:border-indigo-500 text-xs text-slate-200';
+        chip.textContent = `${c.name}${c.localId ? ` #${c.localId}` : ''}`;
+        chip.onclick = () => selectCard(c);
+        el.appendChild(chip);
+      });
+    }
+
+    // --- Service Worker & init ---
+    updateApiBadge();
     if ('serviceWorker' in navigator) {
       window.addEventListener('load', () => {
         navigator.serviceWorker.register('./service-worker.js').catch(() => {});
       });
     }
-
-    let currentCard = null;
-    let userPhotoDataUrl = null;
-    let officialImgUrl = null;
-    let showingUserPhoto = false;
-    let liveStream = null;
-    let videoTrack = null;
-    let torchEnabled = false;
-    let autoCaptureEnabled = false;
-    let autoCaptureFired = false;
-    let alignmentTimer = null;
-    let alignCanvas = null;
-    let isCardCentered = false;
-    let stableFramesCount = 0;
-    let glossaryCategory = 'all';
-    let sessionHistory = []; // Solo en memoria durante esta sesión
-
-    const GLOSSARY_ITEMS = [
-      { term: 'Mint (MT)', cat: 'estado', desc: 'Carta absolutamente perfecta, recién salida de sobre sin marcas de fábrica, bordes blancos ni microarañazos. Suele valer un 10-20% más que Near Mint.' },
-      { term: 'Near Mint (NM)', cat: 'estado', desc: 'Estándar de referencia en Europa. Parece nueva a simple vista; como máximo admite un punto blanco minúsculo en el reverso.' },
-      { term: 'Excellent (EX)', cat: 'estado', desc: 'Presenta ligeros signos de uso en bordes o esquinas, o suaves marcas superficiales en el brillo holográfico.' },
-      { term: 'Good (GD) / Played (PL)', cat: 'estado', desc: 'Desgaste evidente, blanqueamiento en varios bordes o dobleces leves. Su valor cae entre el 45% y el 65% respecto a NM.' },
-      { term: 'Reverse Holo', cat: 'rareza', desc: 'Variante en la que toda la carta brilla excepto el recuadro de la ilustración. Todas las cartas comunes, infrecuentes y raras modernas tienen versión Reverse.' },
-      { term: 'Carta Secreta (Secret Rare)', cat: 'rareza', desc: 'Se identifica cuando el número de la izquierda supera al total de la colección (ej. 215/197). Incluye Ilustraciones Raras, Raras Híper (doradas) y Full Art.' },
-      { term: 'Rareza (Símbolos)', cat: 'rareza', desc: 'Círculo = Común; Rombo = Infrecuente; Estrella negra = Rara; Dos estrellas plateadas = Doble Rara (ex); Estrellas doradas = Rara Ilustración Especial.' },
-      { term: 'Numeración (Ej. 025/198)', cat: 'datos', desc: 'Indica la posición de la carta dentro de su expansión. Junto al código de expansión permite identificar la carta exacta sin importar el idioma.' },
-      { term: 'Idioma Español (ES) vs Inglés (EN)', cat: 'datos', desc: 'En Europa (Cardmarket), las cartas modernas en español suelen cotizar entre un 15% y un 35% por debajo de las inglesas, salvo cartas muy buscadas o antiguas.' },
-      { term: 'Marca de Regulación', cat: 'datos', desc: 'Letra en la esquina inferior izquierda (ej. F, G, H) que indica qué cartas son legales actualmente en torneos oficiales del formato Estándar.' }
-    ];
-
-    function updateApiBadge() {
-      const key = (localStorage.getItem('gemini_api_key') || '').trim();
-      const badge = document.getElementById('api-badge');
-      if (key) {
-        badge.textContent = 'Visión IA Activa';
-        badge.className = 'text-[11px] px-2 py-0.5 rounded-full bg-emerald-500/20 text-emerald-300';
-      } else {
-        badge.textContent = 'OCR Anti-Holo';
-        badge.className = 'text-[11px] px-2 py-0.5 rounded-full bg-indigo-500/20 text-indigo-300';
-      }
-    }
-
-    function openSettings() {
-      document.getElementById('gemini-key-input').value = localStorage.getItem('gemini_api_key') || '';
-      document.getElementById('settings-modal').classList.remove('hidden');
-    }
-    function closeSettings() {
-      document.getElementById('settings-modal').classList.add('hidden');
-    }
-    function saveApiKey() {
-      const val = document.getElementById('gemini-key-input').value.trim();
-      if (val) localStorage.setItem('gemini_api_key', val);
-      else localStorage.removeItem('gemini_api_key');
-      updateApiBadge();
-      closeSettings();
-    }
-    function clearApiKey() {
-      localStorage.removeItem('gemini_api_key');
-      document.getElementById('gemini-key-input').value = '';
-      updateApiBadge();
-      closeSettings();
-    }
-
-    function switchTab(tab) {
-      if (tab !== 'scan') stopLiveCamera();
-      ['scan', 'glossary'].forEach(t => {
-        document.getElementById(`view-${t}`).classList.toggle('hidden', t !== tab);
-        const btn = document.getElementById(`nav-${t}`);
-        btn.className = t === tab
-          ? 'py-2.5 flex flex-col items-center gap-1 text-indigo-400'
-          : 'py-2.5 flex flex-col items-center gap-1 text-slate-400';
-      });
-      if (tab === 'glossary') renderGlossary();
-    }
-
-    function jumpToGlossary(term) {
-      switchTab('glossary');
-      document.getElementById('glossary-search').value = term;
-      renderGlossary();
-    }
-
-    // Cámara en vivo + linterna + auto-captura + detección estricta de carta
-    async function toggleLiveCamera() {
-      const box = document.getElementById('live-camera-box');
-      if (!box.classList.contains('hidden')) {
-        stopLiveCamera();
-        return;
-      }
-      try {
-        liveStream = await navigator.mediaDevices.getUserMedia({
-          video: { facingMode: { ideal: 'environment' } },
-          audio: false
-        });
-        videoTrack = liveStream.getVideoTracks()[0] || null;
-        torchEnabled = false;
-        autoCaptureFired = false;
-
-        const torchBtn = document.getElementById('torch-btn');
-        const caps = videoTrack?.getCapabilities ? videoTrack.getCapabilities() : {};
-        torchBtn.classList.toggle('hidden', !caps.torch);
-        torchBtn.textContent = 'Luz';
-
-        const video = document.getElementById('camera-video');
-        video.srcObject = liveStream;
-        box.classList.remove('hidden');
-        setAlignmentVisualState(false);
-        startAlignmentCheck();
-      } catch (err) {
-        alert('No se pudo abrir la cámara en vivo. Usa el botón "Foto / Galería".');
-      }
-    }
-
-    async function toggleTorch() {
-      if (!videoTrack?.applyConstraints) return;
-      try {
-        torchEnabled = !torchEnabled;
-        await videoTrack.applyConstraints({ advanced: [{ torch: torchEnabled }] });
-        const btn = document.getElementById('torch-btn');
-        btn.textContent = torchEnabled ? 'Luz: ON' : 'Luz';
-        btn.className = torchEnabled
-          ? 'text-[11px] font-semibold px-2.5 py-1 rounded-full bg-amber-400 text-slate-950'
-          : 'text-[11px] font-medium px-2.5 py-1 rounded-full bg-slate-950/85 border border-slate-700 text-slate-200';
-      } catch (_) {}
-    }
-
-    function toggleAutoCapture() {
-      autoCaptureEnabled = !autoCaptureEnabled;
-      autoCaptureFired = false;
-      const btn = document.getElementById('auto-capture-btn');
-      btn.textContent = autoCaptureEnabled ? 'Auto: ON' : 'Auto: OFF';
-      btn.className = autoCaptureEnabled
-        ? 'text-[11px] font-semibold px-2.5 py-1 rounded-full bg-emerald-400 text-slate-950'
-        : 'text-[11px] font-medium px-2.5 py-1 rounded-full bg-slate-950/85 border border-slate-700 text-slate-300';
-    }
-
-    function setAlignmentVisualState(centered) {
-      isCardCentered = centered;
-      const frame = document.getElementById('card-guide-frame');
-      const pill = document.getElementById('align-status-pill');
-      const btn = document.getElementById('capture-btn');
-
-      if (centered) {
-        frame.className = 'w-56 h-80 border-[3px] border-emerald-400 rounded-xl shadow-[0_0_0_9999px_rgba(0,0,0,0.52),0_0_24px_rgba(52,211,153,0.5)] transition-all duration-200';
-        pill.textContent = autoCaptureEnabled ? 'Escaneando automáticamente...' : 'Carta detectada — Lista';
-        pill.className = 'pointer-events-none text-[11px] font-semibold text-emerald-200 bg-emerald-950/90 border border-emerald-400 px-3 py-1 rounded-full transition-colors duration-200 truncate';
-        btn.className = 'bg-emerald-400 text-slate-950 font-bold text-sm px-5 py-2.5 rounded-full shadow-lg shadow-emerald-500/30 scale-105 transition-all duration-200';
-      } else {
-        frame.className = 'w-56 h-80 border-[3px] border-amber-300/90 rounded-xl shadow-[0_0_0_9999px_rgba(0,0,0,0.58)] transition-all duration-200';
-        pill.textContent = 'Coloca la carta dentro del marco';
-        pill.className = 'pointer-events-none text-[11px] font-semibold text-amber-200 bg-slate-950/85 border border-amber-400/40 px-3 py-1 rounded-full transition-colors duration-200 truncate';
-        btn.className = 'bg-slate-700/80 text-slate-300 font-semibold text-sm px-5 py-2.5 rounded-full border border-slate-600 transition-all duration-200';
-      }
-    }
-
-    function startAlignmentCheck() {
-      stopAlignmentCheck();
-      stableFramesCount = 0;
-      if (!alignCanvas) {
-        alignCanvas = document.createElement('canvas');
-        alignCanvas.width = 140;
-        alignCanvas.height = 180;
-      }
-      const ctx = alignCanvas.getContext('2d', { willReadFrequently: true });
-
-      alignmentTimer = setInterval(() => {
-        const video = document.getElementById('camera-video');
-        if (!video || video.readyState < 2 || document.getElementById('live-camera-box').classList.contains('hidden')) return;
-
-        const w = alignCanvas.width;
-        const h = alignCanvas.height;
-        ctx.drawImage(video, 0, 0, w, h);
-        const data = ctx.getImageData(0, 0, w, h).data;
-
-        const lumAt = (x, y) => {
-          const idx = (y * w + x) * 4;
-          return 0.299 * data[idx] + 0.587 * data[idx + 1] + 0.114 * data[idx + 2];
-        };
-
-        const leftX = Math.floor(w * 0.22);
-        const rightX = Math.floor(w * 0.78);
-        const topY = Math.floor(h * 0.08);
-        const bottomY = Math.floor(h * 0.92);
-
-        let leftEdgeHits = 0, rightEdgeHits = 0, vSamples = 0;
-        for (let y = topY + 12; y <= bottomY - 12; y += 3) {
-          vSamples++;
-          if (Math.abs(lumAt(leftX + 4, y) - lumAt(leftX - 5, y)) > 18) leftEdgeHits++;
-          if (Math.abs(lumAt(rightX - 4, y) - lumAt(rightX + 5, y)) > 18) rightEdgeHits++;
-        }
-
-        let topEdgeHits = 0, bottomEdgeHits = 0, hSamples = 0;
-        for (let x = leftX + 10; x <= rightX - 10; x += 3) {
-          hSamples++;
-          if (Math.abs(lumAt(x, topY + 4) - lumAt(x, topY - 5)) > 18) topEdgeHits++;
-          if (Math.abs(lumAt(x, bottomY - 4) - lumAt(x, bottomY + 5)) > 18) bottomEdgeHits++;
-        }
-
-        const bordersDetected = [
-          (leftEdgeHits / Math.max(1, vSamples)) > 0.45,
-          (rightEdgeHits / Math.max(1, vSamples)) > 0.45,
-          (topEdgeHits / Math.max(1, hSamples)) > 0.40,
-          (bottomEdgeHits / Math.max(1, hSamples)) > 0.40
-        ].filter(Boolean).length;
-
-        let centerSum = 0, centerSq = 0, centerCount = 0;
-        for (let y = topY + 14; y <= bottomY - 14; y += 2) {
-          for (let x = leftX + 10; x <= rightX - 10; x += 2) {
-            const l = lumAt(x, y);
-            centerSum += l;
-            centerSq += l * l;
-            centerCount++;
-          }
-        }
-        const meanCenter = centerSum / Math.max(1, centerCount);
-        const stdDevCenter = Math.sqrt(Math.max(0, (centerSq / Math.max(1, centerCount)) - meanCenter * meanCenter));
-
-        const rawMatch = bordersDetected >= 3 && meanCenter > 42 && stdDevCenter > 28;
-        stableFramesCount = rawMatch ? Math.min(4, stableFramesCount + 1) : Math.max(0, stableFramesCount - 1);
-        setAlignmentVisualState(stableFramesCount >= 2);
-
-        if (autoCaptureEnabled && !autoCaptureFired && stableFramesCount >= 3) {
-          autoCaptureFired = true;
-          captureFromVideo();
-        }
-      }, 200);
-    }
-
-    function stopAlignmentCheck() {
-      if (alignmentTimer) {
-        clearInterval(alignmentTimer);
-        alignmentTimer = null;
-      }
-      stableFramesCount = 0;
-      isCardCentered = false;
-    }
-
-    function stopLiveCamera() {
-      stopAlignmentCheck();
-      if (videoTrack?.applyConstraints && torchEnabled) {
-        videoTrack.applyConstraints({ advanced: [{ torch: false }] }).catch(() => {});
-      }
-      if (liveStream) {
-        liveStream.getTracks().forEach(t => t.stop());
-        liveStream = null;
-      }
-      videoTrack = null;
-      torchEnabled = false;
-      document.getElementById('live-camera-box').classList.add('hidden');
-    }
-
-    // Recorte aproximado al marco central para reducir fondo y acelerar IA/OCR
-    function captureFromVideo() {
-      const video = document.getElementById('camera-video');
-      const vw = video.videoWidth || 900;
-      const vh = video.videoHeight || 1200;
-
-      const cropW = Math.floor(vw * 0.62);
-      const cropH = Math.floor(vh * 0.84);
-      const sx = Math.max(0, Math.floor((vw - cropW) / 2));
-      const sy = Math.max(0, Math.floor((vh - cropH) / 2));
-
-      const canvas = document.getElementById('capture-canvas');
-      canvas.width = cropW;
-      canvas.height = cropH;
-      canvas.getContext('2d').drawImage(video, sx, sy, cropW, cropH, 0, 0, cropW, cropH);
-      const dataUrl = canvas.toDataURL('image/jpeg', 0.85);
-      stopLiveCamera();
-      processCapturedPhoto(dataUrl);
-    }
-
-    function handleImageUpload(event) {
-      const file = event.target.files[0];
-      if (!file) return;
-      const reader = new FileReader();
-      reader.onload = (e) => processCapturedPhoto(e.target.result);
-      reader.readAsDataURL(file);
-      event.target.value = '';
-    }
-
-    async function prepareImageForVision(dataUrl, maxSide = 1024) {
-      return new Promise((resolve) => {
-        const img = new Image();
-        img.onload = () => {
-          let { width, height } = img;
-          if (width > maxSide || height > maxSide) {
-            if (width > height) {
-              height = Math.round((height * maxSide) / width);
-              width = maxSide;
-            } else {
-              width = Math.round((width * maxSide) / height);
-              height = maxSide;
-            }
-          }
-          const c = document.createElement('canvas');
-          c.width = width;
-          c.height = height;
-          c.getContext('2d').drawImage(img, 0, 0, width, height);
-          resolve(c.toDataURL('image/jpeg', 0.78));
-        };
-        img.onerror = () => resolve(dataUrl);
-        img.src = dataUrl;
-      });
-    }
-
-    async function processCapturedPhoto(dataUrl) {
-      userPhotoDataUrl = dataUrl;
-      const apiKey = (localStorage.getItem('gemini_api_key') || '').trim();
-      if (apiKey) {
-        const ok = await tryGeminiVision(dataUrl, apiKey);
-        if (ok) return;
-      }
-      await runAntiHoloOCR(dataUrl);
-    }
-
-    async function callGeminiModel(modelName, cleanKey, mimeType, base64Data, prompt, timeoutMs = 9000) {
-      const controller = new AbortController();
-      const timer = setTimeout(() => controller.abort(), timeoutMs);
-      try {
-        const resp = await fetch(
-          `https://generativelanguage.googleapis.com/v1beta/models/${modelName}:generateContent?key=${encodeURIComponent(cleanKey)}`,
-          {
-            method: 'POST',
-            headers: { 'Content-Type': 'application/json' },
-            signal: controller.signal,
-            body: JSON.stringify({
-              contents: [{ parts: [{ text: prompt }, { inline_data: { mime_type: mimeType, data: base64Data } }] }]
-            })
-          }
-        );
-        const data = await resp.json();
-        if (!resp.ok) throw new Error(data?.error?.message || `HTTP ${resp.status}`);
-        const rawText = data.candidates?.[0]?.content?.parts?.[0]?.text || '';
-        const jsonMatch = rawText.match(/\{[\s\S]*\}/);
-        if (!jsonMatch) throw new Error('Sin JSON en respuesta');
-        return JSON.parse(jsonMatch[0]);
-      } finally {
-        clearTimeout(timer);
-      }
-    }
-
-    async function tryGeminiVision(dataUrl, apiKey) {
-      showLoading('Identificando carta ES con IA...', 'Tiempo máximo de espera: 9 s');
-      try {
-        const cleanKey = apiKey.trim();
-        const optimizedDataUrl = await prepareImageForVision(dataUrl, 1024);
-        const base64Data = optimizedDataUrl.split(',')[1];
-        const mimeType = (optimizedDataUrl.match(/^data:(.*?);base64,/) || [])[1] || 'image/jpeg';
-
-        const prompt = `Identifica esta carta de Pokémon TCG en español. Responde SOLO con un JSON válido, breve y sin texto extra:
-{"nombre":"nombre en español","numero":"ej. 125/197 o SVP 044","set":"código o nombre de expansión","rareza":"rareza","ps":"PS o --","precio_estimado_eur":1.5,"resumen":"1 frase breve sobre la carta"}`;
-
-        let parsed = null;
-        try {
-          parsed = await callGeminiModel('gemini-3.5-flash-lite', cleanKey, mimeType, base64Data, prompt, 8000);
-        } catch (err1) {
-          parsed = await callGeminiModel('gemini-3.8-flash', cleanKey, mimeType, base64Data, prompt, 9000);
-        }
-
-        let hdImg = dataUrl;
-        let summary = parsed.resumen || `Carta ${parsed.numero || '?'} de ${parsed.set || 'expansión'}.`;
-        try {
-          const tcgRes = await fetch(`https://api.tcgdex.net/v2/es/cards?name=${encodeURIComponent(parsed.nombre)}`);
-          const tcgList = await tcgRes.json();
-          if (Array.isArray(tcgList) && tcgList.length > 0 && tcgList[0].image) {
-            hdImg = `${tcgList[0].image}/high.webp`;
-          }
-        } catch (_) {}
-
-        hideLoading();
-        displayCardResult({
-          id: `ai-${Date.now()}`,
-          name: parsed.nombre,
-          hp: parsed.ps || '--',
-          set: `${parsed.set || 'Expansión'} (${parsed.numero || '?'})`,
-          number: parsed.numero || '',
-          rarity: parsed.rareza || 'Estándar',
-          basePrice: Number(parsed.precio_estimado_eur) || 1.50,
-          image: hdImg,
-          summary
-        }, true);
-        return true;
-      } catch (err) {
-        return false;
-      }
-    }
-
-    function createAntiHoloCrop(img, rx, ry, rw, rh, scale = 2.2) {
-      const c = document.createElement('canvas');
-      const sx = Math.max(0, Math.floor(img.width * rx));
-      const sy = Math.max(0, Math.floor(img.height * ry));
-      const sw = Math.max(10, Math.floor(img.width * rw));
-      const sh = Math.max(10, Math.floor(img.height * rh));
-      c.width = Math.floor(sw * scale);
-      c.height = Math.floor(sh * scale);
-      const ctx = c.getContext('2d');
-      ctx.drawImage(img, sx, sy, sw, sh, 0, 0, c.width, c.height);
-      const imageData = ctx.getImageData(0, 0, c.width, c.height);
-      const d = imageData.data;
-      const lum = new Float32Array(c.width * c.height);
-      let sum = 0;
-      for (let i = 0, p = 0; i < d.length; i += 4, p++) {
-        const r = d[i], g = d[i + 1], b = d[i + 2];
-        const maxC = Math.max(r, g, b), minC = Math.min(r, g, b);
-        const sat = maxC === 0 ? 0 : (maxC - minC) / maxC;
-        const antiGlare = Math.min(255, (0.299 * r + 0.587 * g + 0.114 * b) + sat * 55);
-        lum[p] = antiGlare;
-        sum += antiGlare;
-      }
-      const threshold = (sum / lum.length) * 0.82;
-      for (let i = 0, p = 0; i < d.length; i += 4, p++) {
-        const v = lum[p] < threshold ? Math.max(0, lum[p] * 0.45) : Math.min(255, lum[p] * 1.2 + 25);
-        d[i] = d[i + 1] = d[i + 2] = v;
-      }
-      ctx.putImageData(imageData, 0, 0);
-      return c.toDataURL('image/png');
-    }
-
-    function parseCardNumberHint(rawText) {
-      const promoMatch = rawText.match(/\b([A-Z]{2,4})\s*0*(\d{1,3})\b/i);
-      if (promoMatch) return `${promoMatch[1].toUpperCase()} ${String(parseInt(promoMatch[2], 10))}`;
-      const numMatch = rawText.match(/(\d{1,3})\s*[\/\\|1]\s*(\d{2,3})/);
-      if (numMatch) return String(parseInt(numMatch[1], 10));
-      return null;
-    }
-
-    async function runAntiHoloOCR(dataUrl) {
-      if (typeof Tesseract === 'undefined') {
-        hideLoading();
-        alert('El motor OCR aún está cargando. Usa el buscador manual.');
-        return;
-      }
-      showLoading('Aplicando filtro Anti-Holo...', 'Extrayendo nombre y número');
-      try {
-        const img = await new Promise((resolve, reject) => {
-          const im = new Image();
-          im.onload = () => resolve(im);
-          im.onerror = reject;
-          im.src = dataUrl;
-        });
-        const topCrop = createAntiHoloCrop(img, 0.06, 0.02, 0.72, 0.18, 2.0);
-        const bottomCrop = createAntiHoloCrop(img, 0.04, 0.80, 0.65, 0.18, 2.4);
-        const worker = await Tesseract.createWorker('spa');
-        const [topRes, bottomRes] = await Promise.all([worker.recognize(topCrop), worker.recognize(bottomCrop)]);
-        await worker.terminate();
-
-        const rawTop = (topRes.data.text || '').replace(/[^a-zA-ZáéíóúÁÉÍÓÚñÑüÜ0-9\s-]/g, ' ').replace(/\s+/g, ' ').trim();
-        const rawBottom = (bottomRes.data.text || '').replace(/\s+/g, ' ').trim();
-        const numHint = parseCardNumberHint(rawBottom);
-        const stopWords = new Set(['basico', 'básico', 'fase', 'evolucion', 'evolución', 'de', 'ps', 'hp', 'tera']);
-        const nameTokens = rawTop.split(' ').filter(w => w.length >= 3 && !stopWords.has(w.toLowerCase()));
-        const candidateName = nameTokens.slice(0, 2).join(' ');
-
-        let candidates = [];
-        if (candidateName) {
-          const res = await fetch(`https://api.tcgdex.net/v2/es/cards?name=${encodeURIComponent(candidateName)}`);
-          const list = await res.json();
-          if (Array.isArray(list)) candidates = list;
-        }
-        if (candidates.length === 0 && nameTokens.length > 0) {
-          const res = await fetch(`https://api.tcgdex.net/v2/es/cards?name=${encodeURIComponent(nameTokens[0])}`);
-          const list = await res.json();
-          if (Array.isArray(list)) candidates = list;
-        }
-        if (numHint && candidates.length > 0) {
-          const cleanHint = numHint.replace(/^[A-Z]+\s*/, '');
-          const exact = candidates.filter(c => String(parseInt(c.localId, 10)) === cleanHint || c.localId === numHint);
-          if (exact.length === 1) { hideLoading(); await selectTCGdexCard(exact[0].id); return; }
-          if (exact.length > 1) candidates = exact;
-        }
-        hideLoading();
-        if (candidates.length === 1) { await selectTCGdexCard(candidates[0].id); return; }
-        if (candidates.length > 1) {
-          renderCandidatesList(candidates, `OCR: "${candidateName || 'Carta'}" ${numHint ? `• Nº ${numHint}` : ''}`);
-          return;
-        }
-        if (candidateName) document.getElementById('manual-query').value = candidateName;
-        alert(`No se pudo identificar por el reflejo ("${rawTop || 'ninguno'}"). Prueba con el buscador manual.`);
-      } catch (e) {
-        hideLoading();
-        alert('Error en OCR local. Usa el buscador manual.');
-      }
-    }
-
-    function renderCandidatesList(cards, hintText = '') {
-      const hint = document.getElementById('ocr-detected-hint');
-      if (hintText) {
-        hint.textContent = hintText;
-        hint.classList.remove('hidden');
-      } else {
-        hint.classList.add('hidden');
-      }
-      document.getElementById('search-results-list').innerHTML = cards.slice(0, 12).map(c => {
-        const setCode = (c.id || '').split('-')[0]?.toUpperCase() || '';
-        return `
-          <button onclick="selectTCGdexCard('${c.id}')" class="flex items-center gap-2 p-2 rounded-xl bg-slate-950 border border-slate-800 hover:border-indigo-500 text-left">
-            <img src="${c.image ? c.image + '/low.webp' : ''}" class="w-10 h-14 object-contain rounded bg-slate-900 shrink-0" />
-            <div class="min-w-0">
-              <p class="text-xs font-semibold text-white truncate">${c.name}</p>
-              <p class="text-[10px] text-indigo-300 truncate">${setCode} #${c.localId || ''}</p>
-            </div>
-          </button>
-        `;
-      }).join('');
-      document.getElementById('search-results-box').classList.remove('hidden');
-    }
-
-    async function searchManualTCGdex() {
-      const q = document.getElementById('manual-query').value.trim();
-      if (!q) return;
-      showLoading('Buscando en TCGdex ES...', q);
-      try {
-        const promoParts = q.match(/^([A-Za-z]{2,4})\s*0*(\d{1,3})$/);
-        const nameQuery = promoParts ? promoParts[1].toUpperCase() : q;
-        const res = await fetch(`https://api.tcgdex.net/v2/es/cards?name=${encodeURIComponent(nameQuery)}`);
-        let cards = await res.json();
-        hideLoading();
-        if (!Array.isArray(cards) || cards.length === 0) {
-          alert('No se encontraron cartas con ese texto en español.');
-          return;
-        }
-        if (promoParts) {
-          const targetNum = String(parseInt(promoParts[2], 10));
-          const filtered = cards.filter(c => String(parseInt(c.localId, 10)) === targetNum);
-          if (filtered.length > 0) cards = filtered;
-        }
-        if (cards.length === 1) {
-          await selectTCGdexCard(cards[0].id);
-          return;
-        }
-        renderCandidatesList(cards, `Resultados para "${q}"`);
-      } catch (e) {
-        hideLoading();
-        alert('Error de conexión con TCGdex.');
-      }
-    }
-
-    async function selectTCGdexCard(id) {
-      document.getElementById('search-results-box').classList.add('hidden');
-      showLoading('Cargando ficha en español...', id);
-      try {
-        const res = await fetch(`https://api.tcgdex.net/v2/es/cards/${encodeURIComponent(id)}`);
-        const c = await res.json();
-        hideLoading();
-        const rarity = c.rarity || 'Estándar';
-        let estPrice = 0.50;
-        if (/ilustración especial|hiper|secreta|oro/i.test(rarity)) estPrice = 28.00;
-        else if (/ilustración rara|ultra|full/i.test(rarity)) estPrice = 9.50;
-        else if (/doble rara|ex|v|vmax|gx/i.test(rarity)) estPrice = 3.20;
-        else if (/rara/i.test(rarity)) estPrice = 1.10;
-
-        displayCardResult({
-          id: c.id,
-          name: c.name,
-          hp: c.hp || '--',
-          set: `${c.set?.name || 'Expansión'} (${c.localId}/${c.set?.cardCount?.official || '?'})`,
-          number: `${c.localId || ''}`,
-          rarity,
-          basePrice: estPrice,
-          image: c.image ? `${c.image}/high.webp` : '',
-          summary: `Set: ${c.set?.name || 'Desconocido'} • Rareza: ${rarity} • Ilustrador: ${c.illustrator || 'No especificado'}.`
-        }, Boolean(userPhotoDataUrl));
-      } catch (e) {
-        hideLoading();
-        alert('No se pudo cargar la carta.');
-      }
-    }
-
-    function pushSessionHistory(card) {
-      sessionHistory = [card, ...sessionHistory.filter(x => x.id !== card.id)].slice(0, 4);
-      renderSessionHistory();
-    }
-
-    function renderSessionHistory() {
-      const box = document.getElementById('session-history-box');
-      const list = document.getElementById('session-history-list');
-      if (!sessionHistory.length) {
-        box.classList.add('hidden');
-        return;
-      }
-      box.classList.remove('hidden');
-      list.innerHTML = sessionHistory.map((c, idx) => `
-        <button onclick="restoreSessionCard(${idx})" class="shrink-0 text-[11px] px-2.5 py-1 rounded-lg bg-slate-800 hover:bg-slate-700 text-slate-200 border border-slate-700">
-          ${c.name} ${c.number ? `#${c.number}` : ''}
-        </button>
-      `).join('');
-    }
-
-    function restoreSessionCard(idx) {
-      const c = sessionHistory[idx];
-      if (!c) return;
-      userPhotoDataUrl = null;
-      displayCardResult(c, false, false);
-    }
-
-    function displayCardResult(card, hasUserPhoto, addToHistory = true) {
-      currentCard = { ...card };
-      officialImgUrl = card.image;
-      showingUserPhoto = false;
-
-      document.getElementById('res-image').src = officialImgUrl || userPhotoDataUrl || '';
-      document.getElementById('toggle-photo-btn').classList.toggle('hidden', !hasUserPhoto);
-      document.getElementById('toggle-photo-btn').textContent = 'Ver mi foto';
-
-      document.getElementById('res-name').textContent = card.name;
-      document.getElementById('res-hp').textContent = `PS ${card.hp}`;
-      document.getElementById('res-set').textContent = card.set;
-      document.getElementById('res-rarity').textContent = card.rarity;
-      document.getElementById('res-summary').textContent = card.summary || '';
-      document.getElementById('copy-feedback').classList.add('hidden');
-
-      document.getElementById('select-finish').value = '1';
-      document.getElementById('select-condition').value = '1';
-      recalculatePrice();
-      document.getElementById('result-box').classList.remove('hidden');
-
-      if (addToHistory) pushSessionHistory(currentCard);
-    }
-
-    function clearCurrentResult() {
-      currentCard = null;
-      userPhotoDataUrl = null;
-      officialImgUrl = null;
-      document.getElementById('result-box').classList.add('hidden');
-      document.getElementById('search-results-box').classList.add('hidden');
-      document.getElementById('manual-query').value = '';
-    }
-
-    function togglePhotoSource() {
-      if (!userPhotoDataUrl) return;
-      showingUserPhoto = !showingUserPhoto;
-      document.getElementById('res-image').src = showingUserPhoto ? userPhotoDataUrl : officialImgUrl;
-      document.getElementById('toggle-photo-btn').textContent = showingUserPhoto ? 'Ver oficial HD' : 'Ver mi foto';
-    }
-
-    function formatEur(val) {
-      return val.toLocaleString('es-ES', { style: 'currency', currency: 'EUR' });
-    }
-
-    function recalculatePrice() {
-      if (!currentCard) return;
-      const finalPrice = currentCard.basePrice
-        * parseFloat(document.getElementById('select-finish').value)
-        * parseFloat(document.getElementById('select-condition').value);
-      document.getElementById('res-price').textContent = formatEur(finalPrice);
-      document.getElementById('res-price-range').textContent = `Horquilla orientativa: ${formatEur(finalPrice * 0.85)} – ${formatEur(finalPrice * 1.15)}`;
-    }
-
-    function getCardSearchString() {
-      if (!currentCard) return '';
-      const rawNum = (currentCard.number || '').split('/')[0].trim();
-      const cleanNum = /^[A-Z]+\s*/i.test(rawNum)
-        ? rawNum.replace(/0+(\d+)/, '$1').toUpperCase()
-        : rawNum.replace(/^0+/, '');
-      return cleanNum && cleanNum !== '?' ? `${currentCard.name} ${cleanNum}` : currentCard.name;
-    }
-
-    function openCardmarketSearch() {
-      if (!currentCard) return;
-      const q = getCardSearchString();
-      window.open(`https://www.cardmarket.com/es/Pokemon/Products/Search?searchString=${encodeURIComponent(q)}`, '_blank', 'noopener,noreferrer');
-    }
-
-    function openEbaySearch() {
-      if (!currentCard) return;
-      const q = `${getCardSearchString()} pokemon español`;
-      window.open(`https://www.ebay.es/sch/i.html?_nkw=${encodeURIComponent(q)}`, '_blank', 'noopener,noreferrer');
-    }
-
-    function copyCardQuery() {
-      if (!currentCard) return;
-      const text = getCardSearchString();
-      navigator.clipboard?.writeText(text).then(() => {
-        const fb = document.getElementById('copy-feedback');
-        fb.classList.remove('hidden');
-        setTimeout(() => fb.classList.add('hidden'), 2500);
-      }).catch(() => {});
-    }
-
-    function setGlossaryCat(cat) {
-      glossaryCategory = cat;
-      document.querySelectorAll('.g-cat-btn').forEach(btn => {
-        btn.className = btn.dataset.cat === cat
-          ? 'g-cat-btn text-xs px-3 py-1 rounded-full bg-indigo-600 text-white shrink-0'
-          : 'g-cat-btn text-xs px-3 py-1 rounded-full bg-slate-800 text-slate-300 shrink-0';
-      });
-      renderGlossary();
-    }
-
-    function renderGlossary() {
-      const q = document.getElementById('glossary-search').value.toLowerCase();
-      const items = GLOSSARY_ITEMS.filter(item => {
-        const matchCat = glossaryCategory === 'all' || item.cat === glossaryCategory;
-        const matchText = item.term.toLowerCase().includes(q) || item.desc.toLowerCase().includes(q);
-        return matchCat && matchText;
-      });
-
-      document.getElementById('glossary-list').innerHTML = items.map(item => `
-        <div class="bg-slate-900 border border-slate-800 rounded-xl p-3.5 space-y-1">
-          <p class="font-bold text-sm text-indigo-300">${item.term}</p>
-          <p class="text-xs text-slate-300 leading-relaxed">${item.desc}</p>
-        </div>
-      `).join('');
-    }
-
-    function showLoading(text, sub = '') {
-      document.getElementById('loading-text').textContent = text;
-      document.getElementById('loading-sub').textContent = sub;
-      document.getElementById('loading-box').classList.remove('hidden');
-    }
-    function hideLoading() {
-      document.getElementById('loading-box').classList.add('hidden');
-    }
-
-    updateApiBadge();
-    renderGlossary();
   </script>
 </body>
 </html>
