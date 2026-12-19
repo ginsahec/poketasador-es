@@ -17,6 +17,8 @@
   <style>
     body { padding-bottom: env(safe-area-inset-bottom); }
     .card-frame { aspect-ratio: 63 / 88; }
+    .crop-zone-name { top: 6%; left: 6%; width: 72%; height: 14%; }
+    .crop-zone-num  { bottom: 5%; right: 6%; width: 34%; height: 10%; }
   </style>
 </head>
 <body class="bg-slate-950 text-slate-100 min-h-screen flex flex-col antialiased">
@@ -76,10 +78,13 @@
           <canvas id="crop-canvas" class="w-full max-h-[380px] object-contain hidden"></canvas>
           <div id="camera-placeholder" class="text-center p-6 space-y-2">
             <p class="text-sm text-slate-300">Activa la cámara o sube una foto de la carta</p>
-            <p class="text-[11px] text-slate-500">Enfoca el nombre y el número inferior sin reflejos directos</p>
+            <p class="text-[11px] text-slate-500">Recorte automático en nombre y número inferior sin reflejos</p>
           </div>
           <div id="scan-guide" class="hidden pointer-events-none absolute inset-0 flex items-center justify-center">
-            <div class="card-frame w-44 sm:w-52 rounded-xl border-2 border-emerald-400/80 shadow-[0_0_0_9999px_rgba(2,6,23,0.45)]"></div>
+            <div class="relative card-frame w-44 sm:w-52 rounded-xl border-2 border-emerald-400/80 shadow-[0_0_0_9999px_rgba(2,6,23,0.45)]">
+              <div class="crop-zone-name absolute border border-dashed border-sky-300/80 rounded bg-sky-400/10"></div>
+              <div class="crop-zone-num absolute border border-dashed border-amber-300/80 rounded bg-amber-400/10"></div>
+            </div>
           </div>
         </div>
 
@@ -123,6 +128,7 @@
         <div class="space-y-2 text-slate-300">
           <p><strong class="text-white">Mint / Near Mint (NM):</strong> Estado impecable o con mínimas marcas casi imperceptibles.</p>
           <p><strong class="text-white">Excellent / Lightly Played (EX/LP):</strong> Ligeros roces en bordes o esquinas.</p>
+          <p><strong class="text-white">Good / Played (GD/PL):</strong> Desgaste visible, dobleces leves o marcas de uso.</p>
           <p><strong class="text-white">Reverse Holo:</strong> Brillo holográfico en el cuerpo de la carta, excluyendo la ilustración.</p>
           <p><strong class="text-white">Full Art / Alt Art:</strong> Ilustración extendida a toda la carta o arte alternativo.</p>
           <p><strong class="text-white">1.ª Edición / Unlimited:</strong> Tirada original marcada frente a reimpresiones posteriores.</p>
@@ -296,7 +302,7 @@
       closeSettings();
     }
 
-    // --- Cámara, linterna y recorte ---
+    // --- Cámara, linterna, recorte de zonas y anti-holo ---
     async function startCamera() {
       try {
         stream = await navigator.mediaDevices.getUserMedia({
@@ -316,7 +322,7 @@
         const torchBtn = document.getElementById('torch-btn');
         torchBtn.disabled = !caps.torch;
         setStatus('Cámara activa. Centra la carta y pulsa Capturar.');
-      } catch (e) {
+      } catch {
         setStatus('No se pudo acceder a la cámara. Puedes usar "Subir foto" o "Buscar".');
       }
     }
@@ -356,27 +362,41 @@
       btn.classList.remove('border-emerald-500', 'text-emerald-300');
     }
 
-    function applyAntiHoloCanvas(source, sw, sh, maxSide = 1024) {
+    function buildAntiHoloCropCanvas(source, sw, sh, maxSide = 1024) {
       const scale = Math.min(1, maxSide / Math.max(sw, sh));
-      const canvas = document.getElementById('crop-canvas');
-      canvas.width = Math.round(sw * scale);
-      canvas.height = Math.round(sh * scale);
-      const ctx = canvas.getContext('2d');
-      ctx.filter = 'grayscale(1) contrast(1.45) brightness(1.05)';
-      ctx.drawImage(source, 0, 0, canvas.width, canvas.height);
-      ctx.filter = 'none';
-      canvas.classList.remove('hidden');
-      return canvas;
+      const fullCanvas = document.getElementById('crop-canvas');
+      fullCanvas.width = Math.round(sw * scale);
+      fullCanvas.height = Math.round(sh * scale);
+      const fctx = fullCanvas.getContext('2d');
+      fctx.filter = 'grayscale(1) contrast(1.5) brightness(1.06)';
+      fctx.drawImage(source, 0, 0, fullCanvas.width, fullCanvas.height);
+      fctx.filter = 'none';
+      fullCanvas.classList.remove('hidden');
+
+      const crop = document.createElement('canvas');
+      const w = fullCanvas.width;
+      const h = fullCanvas.height;
+      const nameH = Math.max(40, Math.round(h * 0.18));
+      const numH = Math.max(36, Math.round(h * 0.12));
+      crop.width = w;
+      crop.height = nameH + numH;
+      const cctx = crop.getContext('2d');
+      cctx.fillStyle = '#ffffff';
+      cctx.fillRect(0, 0, crop.width, crop.height);
+      cctx.drawImage(fullCanvas, Math.round(w * 0.05), Math.round(h * 0.04), Math.round(w * 0.8), nameH, 0, 0, w, nameH);
+      cctx.drawImage(fullCanvas, Math.round(w * 0.52), Math.max(0, h - numH - Math.round(h * 0.03)), Math.round(w * 0.44), numH, 0, nameH, w, numH);
+
+      return { fullCanvas, cropCanvas: crop };
     }
 
     async function captureFrame() {
       const video = document.getElementById('camera-video');
       if (!video.videoWidth) return;
       stopAutoCapture();
-      const canvas = applyAntiHoloCanvas(video, video.videoWidth, video.videoHeight);
+      const { fullCanvas, cropCanvas } = buildAntiHoloCropCanvas(video, video.videoWidth, video.videoHeight);
       video.classList.add('hidden');
       document.getElementById('scan-guide').classList.add('hidden');
-      await runIdentification(canvas);
+      await runIdentification(fullCanvas, cropCanvas);
     }
 
     async function handleFileUpload(event) {
@@ -385,20 +405,20 @@
       stopAutoCapture();
       const img = new Image();
       img.onload = async () => {
-        const canvas = applyAntiHoloCanvas(img, img.width, img.height);
+        const { fullCanvas, cropCanvas } = buildAntiHoloCropCanvas(img, img.width, img.height);
         document.getElementById('camera-video').classList.add('hidden');
         document.getElementById('camera-placeholder').classList.add('hidden');
         document.getElementById('scan-guide').classList.add('hidden');
-        await runIdentification(canvas);
+        await runIdentification(fullCanvas, cropCanvas);
       };
       img.src = URL.createObjectURL(file);
     }
 
-    async function runIdentification(canvas) {
-      setStatus('Leyendo texto con OCR anti-holo...');
+    async function runIdentification(fullCanvas, cropCanvas) {
+      setStatus('Leyendo recorte con OCR anti-holo...');
       let candidateName = '';
       try {
-        const { data } = await Tesseract.recognize(canvas, 'spa+eng');
+        const { data } = await Tesseract.recognize(cropCanvas, 'spa+eng');
         const lines = (data.text || '')
           .split('\n')
           .map(l => l.replace(/[^A-Za-zÁÉÍÓÚÜÑáéíóúüñ0-9/\-\s]/g, '').trim())
@@ -411,7 +431,7 @@
       const apiKey = localStorage.getItem(STORAGE_KEY);
       if (!candidateName && apiKey) {
         setStatus('OCR sin coincidencia clara; consultando Gemini BYOK...');
-        const base64 = canvas.toDataURL('image/jpeg', 0.82).split(',')[1];
+        const base64 = fullCanvas.toDataURL('image/jpeg', 0.82).split(',')[1];
         candidateName = await identifyWithGemini(base64, apiKey);
       }
 
