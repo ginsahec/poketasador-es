@@ -3,7 +3,7 @@
 <head>
   <meta charset="UTF-8" />
   <meta name="viewport" content="width=device-width, initial-scale=1.0, maximum-scale=1.0, user-scalable=no" />
-  <meta name="theme-color" content="#4f46e5" />
+  <meta name="theme-color" content="#111214" />
   <meta name="apple-mobile-web-app-capable" content="yes" />
   <meta name="apple-mobile-web-app-status-bar-style" content="black-translucent" />
   <meta name="apple-mobile-web-app-title" content="PokéPrecio" />
@@ -12,85 +12,44 @@
   <link rel="apple-touch-icon" href="./icons/icon-192.png" />
   <script src="https://cdn.tailwindcss.com"></script>
   <script src="https://cdn.jsdelivr.net/npm/tesseract.js@5/dist/tesseract.min.js"></script>
-<style>
-  :root {
-    --bg-app: #111214;
-    --bg-surface: #181a1d;
-    --bg-elevated: #202226;
-    --bg-pill: #2a2d33;
-    --border-subtle: rgba(255, 255, 255, 0.08);
-    --text-primary: #f4f4f5;
-    --text-muted: #9ca3af;
-  }
-  body {
-    background-color: var(--bg-app);
-    color: var(--text-primary);
-    font-family: Inter, ui-sans-serif, system-ui, -apple-system, "Segoe UI", Roboto, sans-serif;
-    padding-bottom: env(safe-area-inset-bottom);
-  }
-  .card-frame { aspect-ratio: 63 / 88; }
-  .crop-zone-name { top: 6%; left: 6%; width: 72%; height: 14%; }
-  .crop-zone-num  { bottom: 5%; right: 6%; width: 34%; height: 10%; }
-  .tabular-num { font-variant-numeric: tabular-nums; }
-</style>
+  <style>
+    :root {
+      --bg-app: #111214;
+      --bg-surface: #181a1d;
+      --bg-elevated: #202226;
+      --bg-pill: #2a2d33;
+      --border-subtle: rgba(255, 255, 255, 0.08);
+      --text-primary: #f4f4f5;
+      --text-muted: #9ca3af;
+    }
+    body {
+      background-color: var(--bg-app);
+      color: var(--text-primary);
+      font-family: Inter, ui-sans-serif, system-ui, -apple-system, "Segoe UI", Roboto, sans-serif;
+      padding-bottom: env(safe-area-inset-bottom);
+    }
+    .card-frame { aspect-ratio: 63 / 88; }
+    .tabular-num { font-variant-numeric: tabular-nums; }
+  </style>
 </head>
-<body class="bg-slate-950 text-slate-100 min-h-screen flex flex-col">
-
-<!-- Tarjeta principal neutra -->
-<section id="identify-card" class="bg-[#181a1d] border border-white/[0.08] rounded-2xl p-4 sm:p-5 space-y-4">
-  <div class="flex items-center justify-between gap-2">
-    <h2 class="text-sm font-semibold tracking-[-0.01em] text-[#f4f4f5]">
-      Identificar carta
-    </h2>
-    <span id="mode-pill" class="text-[11px] font-medium px-3 py-1 rounded-full bg-[#24272c] text-[#d4d4d8] border border-white/[0.06]">
-      OCR Anti-Holo
-    </span>
-  </div>
-
-  <div class="grid grid-cols-1 sm:grid-cols-2 gap-2.5">
-    <label class="flex items-center justify-center gap-2.5 py-3 px-4 rounded-xl bg-[#f4f4f5] hover:bg-white text-[#111214] text-sm font-semibold cursor-pointer transition">
-      <span>Foto / Galería</span>
-      <input type="file" accept="image/*" class="hidden" onchange="handleFileUpload(event)" />
-    </label>
-
-    <button id="start-cam-btn" type="button" onclick="startCamera()" class="flex items-center justify-center gap-2.5 py-3 px-4 rounded-xl bg-[#202226] hover:bg-[#2a2d33] text-[#f4f4f5] text-sm font-medium border border-white/[0.08] transition">
-      <span>Cámara Live</span>
-    </button>
-  </div>
-
-  <div class="border-t border-white/[0.07]"></div>
-
-  <div class="flex items-center gap-2">
-    <input
-      id="manual-query"
-      type="text"
-      placeholder="Buscar por nombre (ej. Charizard, Pikachu...)"
-      onkeydown="if(event.key==='Enter') searchTCGdex()"
-      class="flex-1 bg-[#111214] border border-white/[0.08] focus:border-white/25 focus:outline-none rounded-xl px-3.5 py-2.5 text-sm text-[#f4f4f5] placeholder:text-[#71717a]"
-    />
-    <button
-      type="button"
-      onclick="searchTCGdex()"
-      class="px-4 py-2.5 rounded-xl bg-[#24272c] hover:bg-[#2f333a] text-[#f4f4f5] text-sm font-medium border border-white/[0.08] transition shrink-0"
-    >
-      Buscar
-    </button>
-  </div>
-</section>
+<body class="bg-[#111214] text-[#f4f4f5] min-h-screen flex flex-col">
 
   <!-- Contenido Principal -->
   <main class="flex-1 max-w-lg w-full mx-auto px-4 pt-4 pb-24 space-y-5">
 
     <!-- VISTA 1: ESCÁNER Y CONSULTA DE PRECIOS -->
     <section id="view-scan" class="space-y-4">
-      <div class="bg-slate-900 border border-slate-800 rounded-2xl p-4 space-y-3">
-        <div class="flex items-center justify-between">
-          <span class="text-xs font-semibold uppercase tracking-wider text-indigo-400">Identificar carta ES</span>
-          <span id="api-badge" class="text-[11px] px-2 py-0.5 rounded-full bg-indigo-500/20 text-indigo-300">OCR Anti-Holo</span>
+      <div class="bg-[#181a1d] border border-white/[0.08] rounded-2xl p-4 space-y-3">
+        <div class="flex items-center justify-between gap-2">
+          <span class="text-xs font-semibold uppercase tracking-wider text-[#d4d4d8]">Identificar carta ES</span>
+          <div class="flex items-center gap-2">
+            <span id="api-badge" class="text-[11px] px-2.5 py-0.5 rounded-full bg-[#24272c] text-[#d4d4d8] border border-white/[0.08]">OCR Anti-Holo</span>
+            <button type="button" onclick="openSettings()" class="text-[11px] px-2.5 py-1 rounded-lg bg-[#202226] hover:bg-[#2a2d33] text-[#f4f4f5] border border-white/[0.08]">Ajustes</button>
+          </div>
         </div>
 
         <div class="grid grid-cols-2 gap-2.5">
-          <label class="cursor-pointer bg-indigo-600 hover:bg-indigo-500 active:scale-[0.99] transition text-white font-medium text-sm py-3 px-3 rounded-xl flex items-center justify-center gap-2 shadow">
+          <label class="cursor-pointer bg-[#f4f4f5] hover:bg-white active:scale-[0.99] transition text-[#111214] font-semibold text-sm py-3 px-3 rounded-xl flex items-center justify-center gap-2">
             <svg class="w-5 h-5" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2">
               <path d="M23 19a2 2 0 0 1-2 2H3a2 2 0 0 1-2-2V8a2 2 0 0 1 2-2h4l2-3h6l2 3h4a2 2 0 0 1 2 2z"></path>
               <circle cx="12" cy="13" r="4"></circle>
@@ -99,7 +58,7 @@
             <input id="file-input" type="file" accept="image/*" class="hidden" onchange="handleImageUpload(event)" />
           </label>
 
-          <button onclick="toggleLiveCamera()" class="bg-slate-800 hover:bg-slate-700 active:scale-[0.99] transition text-slate-100 font-medium text-sm py-3 px-3 rounded-xl flex items-center justify-center gap-2 border border-slate-700">
+          <button type="button" onclick="toggleLiveCamera()" class="bg-[#202226] hover:bg-[#2a2d33] active:scale-[0.99] transition text-[#f4f4f5] font-medium text-sm py-3 px-3 rounded-xl flex items-center justify-center gap-2 border border-white/[0.08]">
             <svg class="w-5 h-5 text-emerald-400" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2">
               <polygon points="23 7 16 12 23 17 23 7"></polygon>
               <rect x="1" y="5" width="15" height="14" rx="2" ry="2"></rect>
@@ -109,31 +68,31 @@
         </div>
 
         <!-- Visor de Cámara Live con Marco de Detección de Carta -->
-        <div id="live-camera-box" class="hidden relative rounded-xl overflow-hidden bg-black border border-slate-700">
+        <div id="live-camera-box" class="hidden relative rounded-xl overflow-hidden bg-black border border-white/[0.08]">
           <video id="camera-video" autoplay playsinline class="w-full h-96 object-cover"></video>
           <div class="absolute inset-0 pointer-events-none flex items-center justify-center">
             <div id="card-guide-frame" class="w-56 h-80 border-[3px] border-amber-300/90 rounded-xl shadow-[0_0_0_9999px_rgba(0,0,0,0.58)] transition-all duration-200"></div>
           </div>
 
           <div class="absolute top-2.5 inset-x-0 flex items-center justify-between px-3 gap-2">
-            <span id="align-status-pill" class="pointer-events-none text-[11px] font-semibold text-amber-200 bg-slate-950/85 border border-amber-400/40 px-3 py-1 rounded-full transition-colors duration-200 truncate">
+            <span id="align-status-pill" class="pointer-events-none text-[11px] font-semibold text-amber-200 bg-[#111214]/90 border border-amber-400/40 px-3 py-1 rounded-full transition-colors duration-200 truncate">
               Coloca la carta dentro del marco
             </span>
             <div class="flex items-center gap-1.5 shrink-0">
-              <button id="torch-btn" onclick="toggleTorch()" class="hidden text-[11px] font-medium px-2.5 py-1 rounded-full bg-slate-950/85 border border-slate-700 text-slate-200">
+              <button id="torch-btn" type="button" onclick="toggleTorch()" class="hidden text-[11px] font-medium px-2.5 py-1 rounded-full bg-[#111214]/90 border border-white/[0.08] text-[#f4f4f5]">
                 Luz
               </button>
-              <button id="auto-capture-btn" onclick="toggleAutoCapture()" class="text-[11px] font-medium px-2.5 py-1 rounded-full bg-slate-950/85 border border-slate-700 text-slate-300">
+              <button id="auto-capture-btn" type="button" onclick="toggleAutoCapture()" class="text-[11px] font-medium px-2.5 py-1 rounded-full bg-[#111214]/90 border border-white/[0.08] text-[#d4d4d8]">
                 Auto: OFF
               </button>
             </div>
           </div>
 
           <div class="absolute bottom-3 inset-x-0 flex justify-center gap-3 px-4">
-            <button id="capture-btn" onclick="captureFromVideo()" class="bg-slate-700/80 text-slate-300 font-semibold text-sm px-5 py-2.5 rounded-full border border-slate-600 transition-all duration-200">
+            <button id="capture-btn" type="button" onclick="captureFromVideo()" class="bg-[#24272c] text-[#d4d4d8] font-semibold text-sm px-5 py-2.5 rounded-full border border-white/[0.1] transition-all duration-200">
               Escanear Carta
             </button>
-            <button onclick="stopLiveCamera()" class="bg-slate-900/90 text-slate-200 text-sm px-4 py-2.5 rounded-full border border-slate-700">
+            <button type="button" onclick="stopLiveCamera()" class="bg-[#181a1d]/95 text-[#f4f4f5] text-sm px-4 py-2.5 rounded-full border border-white/[0.08]">
               Cerrar
             </button>
           </div>
@@ -141,93 +100,92 @@
         <canvas id="capture-canvas" class="hidden"></canvas>
 
         <!-- Búsqueda manual rápida -->
-        <div class="pt-2 border-t border-slate-800/80">
+        <div class="pt-2 border-t border-white/[0.07]">
           <div class="flex gap-2">
-            <input id="manual-query" type="text" placeholder="Buscar por nombre o promo (ej. Charizard, SVP 044...)" class="flex-1 bg-slate-950 border border-slate-700 rounded-xl px-3 py-2 text-sm text-white placeholder-slate-500 focus:outline-none focus:border-indigo-500" />
-            <button onclick="searchManualTCGdex()" class="bg-slate-800 hover:bg-slate-700 text-indigo-300 font-medium text-sm px-3.5 py-2 rounded-xl border border-slate-700">Buscar</button>
+            <input id="manual-query" type="text" onkeydown="if(event.key==='Enter') searchManualTCGdex()" placeholder="Buscar por nombre o promo (ej. Charizard, SVP 044...)" class="flex-1 bg-[#111214] border border-white/[0.08] rounded-xl px-3 py-2 text-sm text-[#f4f4f5] placeholder-[#71717a] focus:outline-none focus:border-white/25" />
+            <button type="button" onclick="searchManualTCGdex()" class="bg-[#24272c] hover:bg-[#2f333a] text-[#f4f4f5] font-medium text-sm px-3.5 py-2 rounded-xl border border-white/[0.08]">Buscar</button>
           </div>
         </div>
       </div>
 
       <!-- Historial efímero de sesión (no persiste al cerrar) -->
-      <div id="session-history-box" class="hidden bg-slate-900/70 border border-slate-800/80 rounded-2xl px-3.5 py-2.5">
+      <div id="session-history-box" class="hidden bg-[#181a1d] border border-white/[0.08] rounded-2xl px-3.5 py-2.5">
         <div class="flex items-center justify-between mb-1.5">
-          <span class="text-[11px] font-semibold uppercase tracking-wider text-slate-400">Consultadas en esta sesión</span>
-          <button onclick="sessionHistory = []; renderSessionHistory();" class="text-[10px] text-slate-500 hover:text-slate-300">Limpiar</button>
+          <span class="text-[11px] font-semibold uppercase tracking-wider text-[#9ca3af]">Consultadas en esta sesión</span>
+          <button type="button" onclick="sessionHistory = []; renderSessionHistory();" class="text-[10px] text-[#71717a] hover:text-[#f4f4f5]">Limpiar</button>
         </div>
         <div id="session-history-list" class="flex gap-1.5 overflow-x-auto pb-0.5"></div>
       </div>
 
       <!-- Estado de carga -->
-      <div id="loading-box" class="hidden bg-slate-900 border border-indigo-500/40 rounded-2xl p-6 text-center space-y-2">
-        <div class="w-8 h-8 border-2 border-indigo-500 border-t-transparent rounded-full animate-spin mx-auto"></div>
-        <p id="loading-text" class="text-sm text-slate-300 font-medium">Identificando carta...</p>
-        <p id="loading-sub" class="text-[11px] text-slate-500"></p>
+      <div id="loading-box" class="hidden bg-[#181a1d] border border-white/[0.12] rounded-2xl p-6 text-center space-y-2">
+        <div class="w-8 h-8 border-2 border-[#f4f4f5] border-t-transparent rounded-full animate-spin mx-auto"></div>
+        <p id="loading-text" class="text-sm text-[#f4f4f5] font-medium">Identificando carta...</p>
+        <p id="loading-sub" class="text-[11px] text-[#9ca3af]"></p>
       </div>
 
       <!-- Resultados múltiples con desambiguación -->
-      <div id="search-results-box" class="hidden bg-slate-900 border border-slate-800 rounded-2xl p-4 space-y-2.5">
+      <div id="search-results-box" class="hidden bg-[#181a1d] border border-white/[0.08] rounded-2xl p-4 space-y-2.5">
         <div class="flex items-center justify-between">
           <div>
-            <h3 class="text-xs font-semibold uppercase text-slate-300">Selecciona la carta exacta</h3>
-            <p id="ocr-detected-hint" class="text-[11px] text-indigo-400 hidden"></p>
+            <h3 class="text-xs font-semibold uppercase text-[#d4d4d8]">Selecciona la carta exacta</h3>
+            <p id="ocr-detected-hint" class="text-[11px] text-[#9ca3af] hidden"></p>
           </div>
-          <button onclick="document.getElementById('search-results-box').classList.add('hidden')" class="text-xs text-slate-500">Cerrar</button>
+          <button type="button" onclick="document.getElementById('search-results-box').classList.add('hidden')" class="text-xs text-[#9ca3af]">Cerrar</button>
         </div>
         <div id="search-results-list" class="grid grid-cols-2 gap-2 max-h-64 overflow-y-auto"></div>
       </div>
 
       <!-- Resultado y Consulta de Precio (Sin guardar nada) -->
-      <div id="result-box" class="hidden bg-slate-900 border border-slate-800 rounded-2xl p-4 space-y-4">
+      <div id="result-box" class="hidden bg-[#181a1d] border border-white/[0.08] rounded-2xl p-4 space-y-4">
         <div class="flex gap-3.5">
           <div class="w-28 shrink-0 space-y-1.5">
-            <img id="res-image" src="" alt="Carta" class="w-full rounded-xl border border-slate-700 bg-slate-950 object-contain aspect-[63/88]" />
-            <button id="toggle-photo-btn" onclick="togglePhotoSource()" class="hidden w-full text-[11px] py-1 rounded-lg bg-slate-800 text-slate-300 hover:bg-slate-700">Ver mi foto</button>
+            <img id="res-image" src="" alt="Carta" class="w-full rounded-xl border border-white/[0.08] bg-[#111214] object-contain aspect-[63/88]" />
+            <button id="toggle-photo-btn" type="button" onclick="togglePhotoSource()" class="hidden w-full text-[11px] py-1 rounded-lg bg-[#202226] text-[#d4d4d8] hover:bg-[#2a2d33]">Ver mi foto</button>
           </div>
 
           <div class="flex-1 min-w-0 space-y-1.5">
             <div class="flex items-start justify-between gap-2">
-              <h2 id="res-name" class="font-bold text-lg text-white leading-snug truncate">Nombre Carta</h2>
-              <span id="res-hp" class="text-xs font-bold px-2 py-0.5 rounded bg-rose-500/20 text-rose-300 shrink-0">PS --</span>
+              <h2 id="res-name" class="font-bold text-lg text-[#f4f4f5] leading-snug truncate">Nombre Carta</h2>
+              <span id="res-hp" class="text-xs font-bold px-2 py-0.5 rounded bg-[#24272c] text-[#f4f4f5] shrink-0 tabular-num">PS --</span>
             </div>
-            <p id="res-set" class="text-xs text-slate-400">Expansión • Número</p>
+            <p id="res-set" class="text-xs text-[#9ca3af]">Expansión • Número</p>
 
             <div class="flex flex-wrap items-center gap-1.5 pt-1">
-              <span id="res-rarity" class="text-[11px] px-2 py-0.5 rounded-md bg-amber-500/15 text-amber-300 border border-amber-500/30">Rareza</span>
-              <button onclick="jumpToGlossary('Rareza')" class="text-[11px] px-1.5 py-0.5 rounded-md bg-slate-800 text-slate-400 hover:text-white">?</button>
-              <button onclick="jumpToGlossary('Carta Secreta (Secret Rare)')" class="text-[11px] px-1.5 py-0.5 rounded-md bg-slate-800 text-slate-400 hover:text-white">Secreta</button>
+              <span id="res-rarity" class="text-[11px] px-2 py-0.5 rounded-md bg-[#24272c] text-[#e4e4e7] border border-white/[0.08]">Rareza</span>
+              <button type="button" onclick="jumpToGlossary('Rareza')" class="text-[11px] px-1.5 py-0.5 rounded-md bg-[#202226] text-[#9ca3af] hover:text-white">?</button>
+              <button type="button" onclick="jumpToGlossary('Carta Secreta (Secret Rare)')" class="text-[11px] px-1.5 py-0.5 rounded-md bg-[#202226] text-[#9ca3af] hover:text-white">Secreta</button>
             </div>
 
-            <!-- Estimación orientativa -->
-            <div class="mt-2 p-2.5 rounded-xl bg-emerald-950/40 border border-emerald-500/30">
+            <div class="mt-2 p-2.5 rounded-xl bg-[#111214] border border-white/[0.08]">
               <div class="flex items-baseline justify-between">
-                <span class="text-xs text-emerald-300">Estimación orientativa</span>
-                <span id="res-price" class="text-2xl font-extrabold text-emerald-400">0,00 €</span>
+                <span class="text-xs text-[#9ca3af]">Estimación orientativa</span>
+                <span id="res-price" class="text-2xl font-extrabold text-[#f4f4f5] tabular-num">0,00 €</span>
               </div>
-              <p id="res-price-range" class="text-[11px] text-slate-400 mt-0.5">No es precio de mercado en vivo</p>
+              <p id="res-price-range" class="text-[11px] text-[#71717a] mt-0.5 tabular-num">No es precio de mercado en vivo</p>
             </div>
           </div>
         </div>
 
         <!-- Ajustes rápidos de acabado y estado -->
-        <div class="grid grid-cols-2 gap-3 pt-2 border-t border-slate-800">
+        <div class="grid grid-cols-2 gap-3 pt-2 border-t border-white/[0.07]">
           <div>
-            <label class="text-[11px] text-slate-400 flex items-center justify-between mb-1">
+            <label class="text-[11px] text-[#9ca3af] flex items-center justify-between mb-1">
               <span>Acabado</span>
-              <button onclick="jumpToGlossary('Reverse Holo')" class="text-indigo-400 underline">Info</button>
+              <button type="button" onclick="jumpToGlossary('Reverse Holo')" class="text-[#d4d4d8] underline">Info</button>
             </label>
-            <select id="select-finish" onchange="recalculatePrice()" class="w-full bg-slate-950 border border-slate-700 rounded-xl px-2.5 py-2 text-xs text-white">
+            <select id="select-finish" onchange="recalculatePrice()" class="w-full bg-[#111214] border border-white/[0.08] rounded-xl px-2.5 py-2 text-xs text-[#f4f4f5]">
               <option value="1">Normal / Estándar</option>
               <option value="1.35">Reverse Holo (+35%)</option>
               <option value="1.6">Holo / Especial (+60%)</option>
             </select>
           </div>
           <div>
-            <label class="text-[11px] text-slate-400 flex items-center justify-between mb-1">
+            <label class="text-[11px] text-[#9ca3af] flex items-center justify-between mb-1">
               <span>Estado (Cardmarket)</span>
-              <button onclick="jumpToGlossary('Near Mint')" class="text-indigo-400 underline">Info</button>
+              <button type="button" onclick="jumpToGlossary('Near Mint')" class="text-[#d4d4d8] underline">Info</button>
             </label>
-            <select id="select-condition" onchange="recalculatePrice()" class="w-full bg-slate-950 border border-slate-700 rounded-xl px-2.5 py-2 text-xs text-white">
+            <select id="select-condition" onchange="recalculatePrice()" class="w-full bg-[#111214] border border-white/[0.08] rounded-xl px-2.5 py-2 text-xs text-[#f4f4f5]">
               <option value="1.15">MT — Mint</option>
               <option value="1" selected>NM — Near Mint</option>
               <option value="0.75">EX — Excellent</option>
@@ -237,10 +195,10 @@
           </div>
         </div>
 
-        <!-- Consulta directa en Cardmarket y eBay ES (sin scraping) -->
+        <!-- Consulta directa en Cardmarket y eBay ES -->
         <div class="space-y-2 pt-1">
           <div class="grid grid-cols-1 sm:grid-cols-2 gap-2">
-            <button onclick="openCardmarketSearch()" class="bg-amber-500 hover:bg-amber-400 active:scale-[0.99] transition text-slate-950 font-bold text-sm py-3 px-4 rounded-xl flex items-center justify-center gap-2 shadow">
+            <button type="button" onclick="openCardmarketSearch()" class="bg-[#f4f4f5] hover:bg-white active:scale-[0.99] transition text-[#111214] font-bold text-sm py-3 px-4 rounded-xl flex items-center justify-center gap-2">
               <svg class="w-4 h-4" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.5">
                 <path d="M18 13v6a2 2 0 0 1-2 2H5a2 2 0 0 1-2-2V8a2 2 0 0 1 2-2h6"></path>
                 <polyline points="15 3 21 3 21 9"></polyline>
@@ -248,25 +206,24 @@
               </svg>
               <span>Cardmarket ES</span>
             </button>
-            <button onclick="openEbaySearch()" class="bg-sky-500/20 hover:bg-sky-500/30 active:scale-[0.99] transition text-sky-200 border border-sky-500/40 font-semibold text-sm py-3 px-4 rounded-xl flex items-center justify-center gap-2">
+            <button type="button" onclick="openEbaySearch()" class="bg-[#24272c] hover:bg-[#2f333a] active:scale-[0.99] transition text-[#f4f4f5] border border-white/[0.08] font-semibold text-sm py-3 px-4 rounded-xl flex items-center justify-center gap-2">
               <span>eBay España</span>
             </button>
           </div>
 
           <div class="flex gap-2">
-            <button onclick="copyCardQuery()" class="flex-1 bg-slate-800 hover:bg-slate-700 text-slate-200 text-xs font-medium py-2 px-3 rounded-xl border border-slate-700">
+            <button type="button" onclick="copyCardQuery()" class="flex-1 bg-[#202226] hover:bg-[#2a2d33] text-[#d4d4d8] text-xs font-medium py-2 px-3 rounded-xl border border-white/[0.08]">
               Copiar nombre + número
             </button>
-            <button onclick="clearCurrentResult()" class="bg-slate-800 hover:bg-slate-700 text-slate-300 text-xs font-medium py-2 px-3.5 rounded-xl border border-slate-700">
+            <button type="button" onclick="clearCurrentResult()" class="bg-[#202226] hover:bg-[#2a2d33] text-[#9ca3af] text-xs font-medium py-2 px-3.5 rounded-xl border border-white/[0.08]">
               Nueva consulta
             </button>
           </div>
           <p id="copy-feedback" class="hidden text-[11px] text-center text-emerald-400">Copiado al portapapeles para filtrar rápido.</p>
         </div>
 
-        <!-- Resumen breve -->
-        <div class="p-3 rounded-xl bg-slate-950/70 border border-slate-800/80 text-xs text-slate-300 space-y-1">
-          <p class="font-semibold text-indigo-300">Datos clave</p>
+        <div class="p-3 rounded-xl bg-[#111214] border border-white/[0.07] text-xs text-[#d4d4d8] space-y-1">
+          <p class="font-semibold text-[#f4f4f5]">Datos clave</p>
           <p id="res-summary">Detalles de la carta.</p>
         </div>
       </div>
@@ -274,17 +231,17 @@
 
     <!-- VISTA 2: GLOSARIO -->
     <section id="view-glossary" class="hidden space-y-4">
-      <div class="bg-slate-900 border border-slate-800 rounded-2xl p-4 space-y-3">
+      <div class="bg-[#181a1d] border border-white/[0.08] rounded-2xl p-4 space-y-3">
         <div>
-          <h2 class="font-bold text-base text-white">Glosario del Coleccionista</h2>
-          <p class="text-xs text-slate-400">Guía rápida sobre estados, rarezas, numeración y valoración en español.</p>
+          <h2 class="font-bold text-base text-[#f4f4f5]">Glosario del Coleccionista</h2>
+          <p class="text-xs text-[#9ca3af]">Guía rápida sobre estados, rarezas, numeración y valoración en español.</p>
         </div>
-        <input id="glossary-search" type="text" oninput="renderGlossary()" placeholder="Buscar término (ej. Near Mint, Secreta, Reverse...)" class="w-full bg-slate-950 border border-slate-700 rounded-xl px-3.5 py-2 text-sm text-white placeholder-slate-500 focus:outline-none focus:border-indigo-500" />
+        <input id="glossary-search" type="text" oninput="renderGlossary()" placeholder="Buscar término (ej. Near Mint, Secreta, Reverse...)" class="w-full bg-[#111214] border border-white/[0.08] rounded-xl px-3.5 py-2 text-sm text-[#f4f4f5] placeholder-[#71717a] focus:outline-none focus:border-white/25" />
         <div class="flex gap-1.5 overflow-x-auto pb-1">
-          <button onclick="setGlossaryCat('all')" class="g-cat-btn text-xs px-3 py-1 rounded-full bg-indigo-600 text-white shrink-0" data-cat="all">Todos</button>
-          <button onclick="setGlossaryCat('estado')" class="g-cat-btn text-xs px-3 py-1 rounded-full bg-slate-800 text-slate-300 shrink-0" data-cat="estado">Estados</button>
-          <button onclick="setGlossaryCat('rareza')" class="g-cat-btn text-xs px-3 py-1 rounded-full bg-slate-800 text-slate-300 shrink-0" data-cat="rareza">Rarezas</button>
-          <button onclick="setGlossaryCat('datos')" class="g-cat-btn text-xs px-3 py-1 rounded-full bg-slate-800 text-slate-300 shrink-0" data-cat="datos">Datos y Mercado</button>
+          <button type="button" onclick="setGlossaryCat('all')" class="g-cat-btn text-xs px-3 py-1 rounded-full bg-[#2a2d33] text-[#f4f4f5] shrink-0" data-cat="all">Todos</button>
+          <button type="button" onclick="setGlossaryCat('estado')" class="g-cat-btn text-xs px-3 py-1 rounded-full bg-[#202226] text-[#9ca3af] shrink-0" data-cat="estado">Estados</button>
+          <button type="button" onclick="setGlossaryCat('rareza')" class="g-cat-btn text-xs px-3 py-1 rounded-full bg-[#202226] text-[#9ca3af] shrink-0" data-cat="rareza">Rarezas</button>
+          <button type="button" onclick="setGlossaryCat('datos')" class="g-cat-btn text-xs px-3 py-1 rounded-full bg-[#202226] text-[#9ca3af] shrink-0" data-cat="datos">Datos y Mercado</button>
         </div>
       </div>
 
@@ -292,39 +249,45 @@
     </section>
   </main>
 
-  <!-- Modal Ajustes API Gemini (Opcional) -->
+  <!-- Modal Ajustes API Gemini (BYOK + Mostrar/Ocultar) -->
   <div id="settings-modal" class="hidden fixed inset-0 z-50 bg-black/75 backdrop-blur-sm flex items-end sm:items-center justify-center p-4">
-    <div class="bg-slate-900 border border-slate-700 rounded-2xl max-w-md w-full p-5 space-y-4">
+    <div class="bg-[#181a1d] border border-white/[0.1] rounded-2xl max-w-md w-full p-5 space-y-4">
       <div class="flex items-center justify-between">
-        <h3 class="font-bold text-base text-white">Motor de Reconocimiento</h3>
-        <button onclick="closeSettings()" class="text-slate-400 hover:text-white text-sm">Cerrar</button>
+        <h3 class="font-bold text-base text-[#f4f4f5]">Motor de Reconocimiento</h3>
+        <button type="button" onclick="closeSettings()" class="text-[#9ca3af] hover:text-white text-sm">Cerrar</button>
       </div>
       <div class="space-y-2">
-        <label class="block text-xs font-medium text-slate-200">Clave API de Gemini (Opcional — Visión IA rápida)</label>
-        <p class="text-[11px] text-slate-400 leading-relaxed">
+        <label for="gemini-key-input" class="block text-xs font-medium text-[#e4e4e7]">Clave API de Gemini (Opcional — Visión IA rápida)</label>
+        <p class="text-[11px] text-[#9ca3af] leading-relaxed">
           Se guarda solo en este navegador para identificar cartas difíciles o con brillos. Sin clave funciona con OCR local gratis.
         </p>
-        <input id="gemini-key-input" type="password" placeholder="AIzaSy..." class="w-full bg-slate-950 border border-slate-700 rounded-xl px-3 py-2.5 text-sm text-white" />
+        <div class="relative flex items-center">
+          <input id="gemini-key-input" type="password" autocomplete="off" placeholder="AIzaSy..." class="w-full bg-[#111214] border border-white/[0.08] rounded-xl pl-3 pr-20 py-2.5 text-sm text-[#f4f4f5] focus:outline-none focus:border-white/25" />
+          <button type="button" id="toggle-key-btn" onclick="toggleKeyVisibility()" class="absolute right-2 text-[11px] font-medium text-[#d4d4d8] hover:text-white bg-[#24272c] hover:bg-[#2f333a] px-2.5 py-1 rounded-lg border border-white/[0.08]">
+            Mostrar
+          </button>
+        </div>
+        <p id="settings-error" class="hidden text-[11px] text-rose-400"></p>
       </div>
       <div class="flex justify-between items-center pt-1">
-        <button onclick="clearApiKey()" class="text-xs text-rose-400 px-2 py-2">Usar solo OCR local</button>
-        <button onclick="saveApiKey()" class="bg-indigo-600 hover:bg-indigo-500 text-white text-sm font-medium px-4 py-2 rounded-xl">Guardar clave</button>
+        <button type="button" onclick="clearApiKey()" class="text-xs text-[#9ca3af] hover:text-rose-400 px-2 py-2">Usar solo OCR local</button>
+        <button type="button" onclick="saveApiKey()" class="bg-[#f4f4f5] hover:bg-white text-[#111214] text-sm font-semibold px-4 py-2 rounded-xl">Guardar clave</button>
       </div>
     </div>
   </div>
 
   <!-- Navegación Inferior (2 pestañas) -->
-  <nav class="fixed bottom-0 inset-x-0 z-30 bg-slate-900/95 backdrop-blur border-t border-slate-800 safe-bottom">
+  <nav class="fixed bottom-0 inset-x-0 z-30 bg-[#111214]/95 backdrop-blur border-t border-white/[0.08]">
     <div class="max-w-lg mx-auto grid grid-cols-2">
-      <button onclick="switchTab('scan')" id="nav-scan" class="py-2.5 flex flex-col items-center gap-1 text-indigo-400">
+      <button type="button" onclick="switchTab('scan')" id="nav-scan" class="py-2.5 flex flex-col items-center gap-1 text-[#f4f4f5]">
         <svg class="w-5 h-5" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2">
           <path d="M3 7V5a2 2 0 0 1 2-2h2M17 3h2a2 2 0 0 1 2 2v2M21 17v2a2 2 0 0 1-2 2h-2M7 21H5a2 2 0 0 1-2-2v-2"></path>
           <circle cx="12" cy="12" r="3"></circle>
         </svg>
-        <span class="text-[11px] font-medium">Escanear</span>
+        <span class="text-[11px] font-semibold">Escanear</span>
       </button>
 
-      <button onclick="switchTab('glossary')" id="nav-glossary" class="py-2.5 flex flex-col items-center gap-1 text-slate-400">
+      <button type="button" onclick="switchTab('glossary')" id="nav-glossary" class="py-2.5 flex flex-col items-center gap-1 text-[#9ca3af]">
         <svg class="w-5 h-5" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2">
           <circle cx="12" cy="12" r="10"></circle>
           <path d="M9.09 9a3 3 0 0 1 5.83 1c0 2-3 3-3 3"></path>
@@ -356,7 +319,7 @@
     let isCardCentered = false;
     let stableFramesCount = 0;
     let glossaryCategory = 'all';
-    let sessionHistory = []; // Solo en memoria durante esta sesión
+    let sessionHistory = [];
 
     const GLOSSARY_ITEMS = [
       { term: 'Mint (MT)', cat: 'estado', desc: 'Carta absolutamente perfecta, recién salida de sobre sin marcas de fábrica, bordes blancos ni microarañazos. Suele valer un 10-20% más que Near Mint.' },
@@ -376,33 +339,74 @@
       const badge = document.getElementById('api-badge');
       if (key) {
         badge.textContent = 'Visión IA Activa';
-        badge.className = 'text-[11px] px-2 py-0.5 rounded-full bg-emerald-500/20 text-emerald-300';
+        badge.className = 'text-[11px] px-2.5 py-0.5 rounded-full bg-[#2a2d33] text-[#f4f4f5] border border-white/20';
       } else {
         badge.textContent = 'OCR Anti-Holo';
-        badge.className = 'text-[11px] px-2 py-0.5 rounded-full bg-indigo-500/20 text-indigo-300';
+        badge.className = 'text-[11px] px-2.5 py-0.5 rounded-full bg-[#24272c] text-[#d4d4d8] border border-white/[0.08]';
       }
     }
 
+    function setKeyVisibility(visible) {
+      const input = document.getElementById('gemini-key-input');
+      const btn = document.getElementById('toggle-key-btn');
+      if (!input || !btn) return;
+      input.type = visible ? 'text' : 'password';
+      btn.textContent = visible ? 'Ocultar' : 'Mostrar';
+    }
+
+    function toggleKeyVisibility() {
+      const input = document.getElementById('gemini-key-input');
+      if (!input) return;
+      setKeyVisibility(input.type === 'password');
+    }
+
     function openSettings() {
+      document.getElementById('settings-error').classList.add('hidden');
       document.getElementById('gemini-key-input').value = localStorage.getItem('gemini_api_key') || '';
+      setKeyVisibility(false);
       document.getElementById('settings-modal').classList.remove('hidden');
     }
     function closeSettings() {
+      setKeyVisibility(false);
       document.getElementById('settings-modal').classList.add('hidden');
     }
     function saveApiKey() {
+      const errEl = document.getElementById('settings-error');
       const val = document.getElementById('gemini-key-input').value.trim();
-      if (val) localStorage.setItem('gemini_api_key', val);
-      else localStorage.removeItem('gemini_api_key');
+      if (!val) {
+        localStorage.removeItem('gemini_api_key');
+        updateApiBadge();
+        closeSettings();
+        return;
+      }
+      if (/\s/.test(val) || val.length < 25) {
+        errEl.textContent = 'Revisa la clave: no debe llevar espacios y debe estar completa.';
+        errEl.classList.remove('hidden');
+        return;
+      }
+      errEl.classList.add('hidden');
+      localStorage.setItem('gemini_api_key', val);
       updateApiBadge();
       closeSettings();
     }
     function clearApiKey() {
       localStorage.removeItem('gemini_api_key');
       document.getElementById('gemini-key-input').value = '';
+      document.getElementById('settings-error').classList.add('hidden');
+      setKeyVisibility(false);
       updateApiBadge();
       closeSettings();
     }
+
+    document.addEventListener('keydown', (e) => {
+      const modal = document.getElementById('settings-modal');
+      if (!modal || modal.classList.contains('hidden')) return;
+      if (e.key === 'Escape') closeSettings();
+      if (e.key === 'Enter' && document.activeElement?.id === 'gemini-key-input') {
+        e.preventDefault();
+        saveApiKey();
+      }
+    });
 
     function switchTab(tab) {
       if (tab !== 'scan') stopLiveCamera();
@@ -410,8 +414,8 @@
         document.getElementById(`view-${t}`).classList.toggle('hidden', t !== tab);
         const btn = document.getElementById(`nav-${t}`);
         btn.className = t === tab
-          ? 'py-2.5 flex flex-col items-center gap-1 text-indigo-400'
-          : 'py-2.5 flex flex-col items-center gap-1 text-slate-400';
+          ? 'py-2.5 flex flex-col items-center gap-1 text-[#f4f4f5]'
+          : 'py-2.5 flex flex-col items-center gap-1 text-[#9ca3af]';
       });
       if (tab === 'glossary') renderGlossary();
     }
@@ -422,7 +426,6 @@
       renderGlossary();
     }
 
-    // Cámara en vivo + linterna + auto-captura + detección estricta de carta
     async function toggleLiveCamera() {
       const box = document.getElementById('live-camera-box');
       if (!box.classList.contains('hidden')) {
@@ -448,7 +451,7 @@
         box.classList.remove('hidden');
         setAlignmentVisualState(false);
         startAlignmentCheck();
-      } catch (err) {
+      } catch (_) {
         alert('No se pudo abrir la cámara en vivo. Usa el botón "Foto / Galería".');
       }
     }
@@ -461,8 +464,8 @@
         const btn = document.getElementById('torch-btn');
         btn.textContent = torchEnabled ? 'Luz: ON' : 'Luz';
         btn.className = torchEnabled
-          ? 'text-[11px] font-semibold px-2.5 py-1 rounded-full bg-amber-400 text-slate-950'
-          : 'text-[11px] font-medium px-2.5 py-1 rounded-full bg-slate-950/85 border border-slate-700 text-slate-200';
+          ? 'text-[11px] font-semibold px-2.5 py-1 rounded-full bg-amber-400 text-[#111214]'
+          : 'text-[11px] font-medium px-2.5 py-1 rounded-full bg-[#111214]/90 border border-white/[0.08] text-[#f4f4f5]';
       } catch (_) {}
     }
 
@@ -472,8 +475,8 @@
       const btn = document.getElementById('auto-capture-btn');
       btn.textContent = autoCaptureEnabled ? 'Auto: ON' : 'Auto: OFF';
       btn.className = autoCaptureEnabled
-        ? 'text-[11px] font-semibold px-2.5 py-1 rounded-full bg-emerald-400 text-slate-950'
-        : 'text-[11px] font-medium px-2.5 py-1 rounded-full bg-slate-950/85 border border-slate-700 text-slate-300';
+        ? 'text-[11px] font-semibold px-2.5 py-1 rounded-full bg-emerald-400 text-[#111214]'
+        : 'text-[11px] font-medium px-2.5 py-1 rounded-full bg-[#111214]/90 border border-white/[0.08] text-[#d4d4d8]';
     }
 
     function setAlignmentVisualState(centered) {
@@ -486,12 +489,12 @@
         frame.className = 'w-56 h-80 border-[3px] border-emerald-400 rounded-xl shadow-[0_0_0_9999px_rgba(0,0,0,0.52),0_0_24px_rgba(52,211,153,0.5)] transition-all duration-200';
         pill.textContent = autoCaptureEnabled ? 'Escaneando automáticamente...' : 'Carta detectada — Lista';
         pill.className = 'pointer-events-none text-[11px] font-semibold text-emerald-200 bg-emerald-950/90 border border-emerald-400 px-3 py-1 rounded-full transition-colors duration-200 truncate';
-        btn.className = 'bg-emerald-400 text-slate-950 font-bold text-sm px-5 py-2.5 rounded-full shadow-lg shadow-emerald-500/30 scale-105 transition-all duration-200';
+        btn.className = 'bg-emerald-400 text-[#111214] font-bold text-sm px-5 py-2.5 rounded-full scale-105 transition-all duration-200';
       } else {
         frame.className = 'w-56 h-80 border-[3px] border-amber-300/90 rounded-xl shadow-[0_0_0_9999px_rgba(0,0,0,0.58)] transition-all duration-200';
         pill.textContent = 'Coloca la carta dentro del marco';
-        pill.className = 'pointer-events-none text-[11px] font-semibold text-amber-200 bg-slate-950/85 border border-amber-400/40 px-3 py-1 rounded-full transition-colors duration-200 truncate';
-        btn.className = 'bg-slate-700/80 text-slate-300 font-semibold text-sm px-5 py-2.5 rounded-full border border-slate-600 transition-all duration-200';
+        pill.className = 'pointer-events-none text-[11px] font-semibold text-amber-200 bg-[#111214]/90 border border-amber-400/40 px-3 py-1 rounded-full transition-colors duration-200 truncate';
+        btn.className = 'bg-[#24272c] text-[#d4d4d8] font-semibold text-sm px-5 py-2.5 rounded-full border border-white/[0.1] transition-all duration-200';
       }
     }
 
@@ -591,7 +594,6 @@
       document.getElementById('live-camera-box').classList.add('hidden');
     }
 
-    // Recorte aproximado al marco central para reducir fondo y acelerar IA/OCR
     function captureFromVideo() {
       const video = document.getElementById('camera-video');
       const vw = video.videoWidth || 900;
@@ -692,12 +694,7 @@
         const prompt = `Identifica esta carta de Pokémon TCG en español. Responde SOLO con un JSON válido, breve y sin texto extra:
 {"nombre":"nombre en español","numero":"ej. 125/197 o SVP 044","set":"código o nombre de expansión","rareza":"rareza","ps":"PS o --","precio_estimado_eur":1.5,"resumen":"1 frase breve sobre la carta"}`;
 
-        let parsed = null;
-        try {
-          parsed = await callGeminiModel('gemini-3.5-flash-lite', cleanKey, mimeType, base64Data, prompt, 8000);
-        } catch (err1) {
-          parsed = await callGeminiModel('gemini-3.8-flash', cleanKey, mimeType, base64Data, prompt, 9000);
-        }
+        const parsed = await callGeminiModel('gemini-2.5-flash', cleanKey, mimeType, base64Data, prompt, 9000);
 
         let hdImg = dataUrl;
         let summary = parsed.resumen || `Carta ${parsed.numero || '?'} de ${parsed.set || 'expansión'}.`;
@@ -722,7 +719,7 @@
           summary
         }, true);
         return true;
-      } catch (err) {
+      } catch (_) {
         return false;
       }
     }
@@ -818,7 +815,7 @@
         }
         if (candidateName) document.getElementById('manual-query').value = candidateName;
         alert(`No se pudo identificar por el reflejo ("${rawTop || 'ninguno'}"). Prueba con el buscador manual.`);
-      } catch (e) {
+      } catch (_) {
         hideLoading();
         alert('Error en OCR local. Usa el buscador manual.');
       }
@@ -835,11 +832,11 @@
       document.getElementById('search-results-list').innerHTML = cards.slice(0, 12).map(c => {
         const setCode = (c.id || '').split('-')[0]?.toUpperCase() || '';
         return `
-          <button onclick="selectTCGdexCard('${c.id}')" class="flex items-center gap-2 p-2 rounded-xl bg-slate-950 border border-slate-800 hover:border-indigo-500 text-left">
-            <img src="${c.image ? c.image + '/low.webp' : ''}" class="w-10 h-14 object-contain rounded bg-slate-900 shrink-0" />
+          <button type="button" onclick="selectTCGdexCard('${c.id}')" class="flex items-center gap-2 p-2 rounded-xl bg-[#111214] border border-white/[0.08] hover:border-white/25 text-left">
+            <img src="${c.image ? c.image + '/low.webp' : ''}" class="w-10 h-14 object-contain rounded bg-[#181a1d] shrink-0" />
             <div class="min-w-0">
-              <p class="text-xs font-semibold text-white truncate">${c.name}</p>
-              <p class="text-[10px] text-indigo-300 truncate">${setCode} #${c.localId || ''}</p>
+              <p class="text-xs font-semibold text-[#f4f4f5] truncate">${c.name}</p>
+              <p class="text-[10px] text-[#9ca3af] truncate tabular-num">${setCode} #${c.localId || ''}</p>
             </div>
           </button>
         `;
@@ -871,7 +868,7 @@
           return;
         }
         renderCandidatesList(cards, `Resultados para "${q}"`);
-      } catch (e) {
+      } catch (_) {
         hideLoading();
         alert('Error de conexión con TCGdex.');
       }
@@ -902,7 +899,7 @@
           image: c.image ? `${c.image}/high.webp` : '',
           summary: `Set: ${c.set?.name || 'Desconocido'} • Rareza: ${rarity} • Ilustrador: ${c.illustrator || 'No especificado'}.`
         }, Boolean(userPhotoDataUrl));
-      } catch (e) {
+      } catch (_) {
         hideLoading();
         alert('No se pudo cargar la carta.');
       }
@@ -922,7 +919,7 @@
       }
       box.classList.remove('hidden');
       list.innerHTML = sessionHistory.map((c, idx) => `
-        <button onclick="restoreSessionCard(${idx})" class="shrink-0 text-[11px] px-2.5 py-1 rounded-lg bg-slate-800 hover:bg-slate-700 text-slate-200 border border-slate-700">
+        <button type="button" onclick="restoreSessionCard(${idx})" class="shrink-0 text-[11px] px-2.5 py-1 rounded-lg bg-[#202226] hover:bg-[#2a2d33] text-[#e4e4e7] border border-white/[0.08] tabular-num">
           ${c.name} ${c.number ? `#${c.number}` : ''}
         </button>
       `).join('');
@@ -1023,8 +1020,8 @@
       glossaryCategory = cat;
       document.querySelectorAll('.g-cat-btn').forEach(btn => {
         btn.className = btn.dataset.cat === cat
-          ? 'g-cat-btn text-xs px-3 py-1 rounded-full bg-indigo-600 text-white shrink-0'
-          : 'g-cat-btn text-xs px-3 py-1 rounded-full bg-slate-800 text-slate-300 shrink-0';
+          ? 'g-cat-btn text-xs px-3 py-1 rounded-full bg-[#2a2d33] text-[#f4f4f5] shrink-0'
+          : 'g-cat-btn text-xs px-3 py-1 rounded-full bg-[#202226] text-[#9ca3af] shrink-0';
       });
       renderGlossary();
     }
@@ -1038,9 +1035,9 @@
       });
 
       document.getElementById('glossary-list').innerHTML = items.map(item => `
-        <div class="bg-slate-900 border border-slate-800 rounded-xl p-3.5 space-y-1">
-          <p class="font-bold text-sm text-indigo-300">${item.term}</p>
-          <p class="text-xs text-slate-300 leading-relaxed">${item.desc}</p>
+        <div class="bg-[#181a1d] border border-white/[0.08] rounded-xl p-3.5 space-y-1">
+          <p class="font-bold text-sm text-[#f4f4f5]">${item.term}</p>
+          <p class="text-xs text-[#d4d4d8] leading-relaxed">${item.desc}</p>
         </div>
       `).join('');
     }
