@@ -799,8 +799,11 @@
         }, true);
         return true;
       } catch (err) {
-        showLoading('IA no disponible, usando OCR Anti-Holo...', err?.message || 'Reintentando en local');
-        return false;
+          hideLoading();
+          const reason = (err && err.message ? err.message : 'Error desconocido').slice(0, 140);
+          document.getElementById('manual-query').placeholder = `Error IA: ${reason}`;
+          alert(`Gemini no pudo identificar la carta: ${reason}`);
+          return true;
       }
     }
 
