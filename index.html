@@ -750,9 +750,14 @@
         clearTimeout(timer);
       }
     }
+async function tryGeminiVision(dataUrl, apiKey) {
+      showLoading('Identificando carta con IA...', 'Rotando modelos disponibles (máx. 15 s)');
+      const GEMINI_MODELS = [
+        'gemini-3.5-flash-lite',
+        'gemini-3.8-flash',
+        'gemini-2.5-flash-lite'
+      ];
 
-    async function tryGeminiVision(dataUrl, apiKey) {
-      showLoading('Identificando carta con IA...', 'Tiempo máximo de espera: 12 s');
       try {
         const cleanKey = apiKey.trim();
         const optimizedDataUrl = await prepareImageForVision(dataUrl, 1024);
@@ -762,7 +767,36 @@
         const prompt = `Identifica esta carta de Pokémon TCG en español. Responde SOLO con un JSON válido, breve y sin texto extra:
 {"nombre":"nombre en español","numero":"ej. 008/128 o SVP 044","set":"código o nombre de expansión","rareza":"rareza","regulacion":"letra F/G/H/I/J o vacio","ps":"PS o --","precio_estimado_eur":1.5,"resumen":"1 frase breve sobre la carta"}`;
 
-        const parsed = await callGeminiModel('gemini-2.5-flash', cleanKey, mimeType, base64Data, prompt, 12000);
+        let parsed = null;
+        let lastError = null;
+
+        for (const modelName of GEMINI_MODELS) {
+          showLoading('Identificando carta con IA...', `Probando ${modelName}...`);
+          try {
+            parsed = await callGeminiModel(modelName, cleanKey, mimeType, base64Data, prompt, 15000);
+            break;
+          } catch (modelErr) {
+            lastError = modelErr;
+            const msg = String(modelErr && modelErr.message ? modelErr.message : '');
+            const retryable = /not found|no longer available|404|503|unavailable|overloaded|high demand/i.test(msg);
+            if (!retryable) {
+              throw modelErr;
+            }
+            if (/503|unavailable|overloaded|high demand/i.test(msg)) {
+              await new Promise(r => setTimeout(r, 600));
+              try {
+                parsed = await callGeminiModel(modelName, cleanKey, mimeType, base64Data, prompt, 15000);
+                break;
+              } catch (retryErr) {
+                lastError = retryErr;
+              }
+            }
+          }
+        }
+
+        if (!parsed) {
+          throw lastError || new Error('Ningún modelo de Gemini respondió');
+        }
 
         let hdImg = dataUrl;
         let summary = parsed.resumen || `Carta ${parsed.numero || '?'} de ${parsed.set || 'expansión'}.`;
@@ -799,11 +833,11 @@
         }, true);
         return true;
       } catch (err) {
-          hideLoading();
-          const reason = (err && err.message ? err.message : 'Error desconocido').slice(0, 140);
-          document.getElementById('manual-query').placeholder = `Error IA: ${reason}`;
-          alert(`Gemini no pudo identificar la carta: ${reason}`);
-          return true;
+        hideLoading();
+        const reason = (err && err.message ? err.message : 'Error desconocido').slice(0, 140);
+        document.getElementById('manual-query').placeholder = `Error IA: ${reason}`;
+        alert(`Gemini no pudo identificar la carta: ${reason}`);
+        return true;
       }
     }
 
