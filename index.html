@@ -108,11 +108,14 @@
         </div>
       </div>
 
-      <!-- Historial efímero de sesión (no persiste al cerrar) -->
-      <div id="session-history-box" class="hidden bg-[#181a1d] border border-white/[0.08] rounded-2xl px-3.5 py-2.5">
-        <div class="flex items-center justify-between mb-1.5">
+      <!-- Historial efímero de sesión (exportable) -->
+      <div id="session-history-box" class="hidden bg-[#181a1d] border border-white/[0.08] rounded-2xl px-3.5 py-2.5 space-y-1.5">
+        <div class="flex items-center justify-between gap-2">
           <span class="text-[11px] font-semibold uppercase tracking-wider text-[#9ca3af]">Consultadas en esta sesión</span>
-          <button type="button" onclick="sessionHistory = []; renderSessionHistory();" class="text-[10px] text-[#71717a] hover:text-[#f4f4f5]">Limpiar</button>
+          <div class="flex items-center gap-2">
+            <button type="button" onclick="exportSessionHistory()" class="text-[10px] text-[#d4d4d8] hover:text-white underline">Exportar CSV</button>
+            <button type="button" onclick="sessionHistory = []; renderSessionHistory();" class="text-[10px] text-[#71717a] hover:text-[#f4f4f5]">Limpiar</button>
+          </div>
         </div>
         <div id="session-history-list" class="flex gap-1.5 overflow-x-auto pb-0.5"></div>
       </div>
@@ -136,7 +139,7 @@
         <div id="search-results-list" class="grid grid-cols-2 gap-3 max-h-[34rem] overflow-y-auto pr-0.5"></div>
       </div>
 
-      <!-- Resultado y Consulta de Precio (Sin guardar nada) -->
+      <!-- Resultado y Consulta de Precio -->
       <div id="result-box" class="hidden bg-[#181a1d] border border-white/[0.08] rounded-2xl p-4 space-y-4">
         <div class="flex gap-3.5">
           <div class="w-28 shrink-0 space-y-1.5">
@@ -153,31 +156,36 @@
 
             <div class="flex flex-wrap items-center gap-1.5 pt-1">
               <span id="res-rarity" class="text-[11px] px-2 py-0.5 rounded-md bg-[#24272c] text-[#e4e4e7] border border-white/[0.08]">Rareza</span>
+              <span id="res-regulation" class="hidden text-[11px] px-2 py-0.5 rounded-md bg-[#202226] text-[#d4d4d8] border border-white/[0.08]">Reg. -</span>
               <button type="button" onclick="jumpToGlossary('Rareza')" class="text-[11px] px-1.5 py-0.5 rounded-md bg-[#202226] text-[#9ca3af] hover:text-white">?</button>
-              <button type="button" onclick="jumpToGlossary('Carta Secreta (Secret Rare)')" class="text-[11px] px-1.5 py-0.5 rounded-md bg-[#202226] text-[#9ca3af] hover:text-white">Secreta</button>
+              <button type="button" onclick="jumpToGlossaryCat('antifraude')" class="text-[11px] px-2 py-0.5 rounded-md bg-[#202226] text-amber-300/90 border border-amber-400/20 hover:bg-[#2a2d33]">Fake check</button>
             </div>
 
             <div class="mt-2 p-2.5 rounded-xl bg-[#111214] border border-white/[0.08]">
               <div class="flex items-baseline justify-between">
-                <span class="text-xs text-[#9ca3af]">Estimación orientativa</span>
+                <span class="text-xs text-[#9ca3af]">Rango orientativo</span>
                 <span id="res-price" class="text-2xl font-extrabold text-[#f4f4f5] tabular-num">0,00 €</span>
               </div>
-              <p id="res-price-range" class="text-[11px] text-[#71717a] mt-0.5 tabular-num">No es precio de mercado en vivo</p>
+              <p id="res-price-range" class="text-[11px] text-[#71717a] mt-0.5 tabular-num">Sin cotización en vivo</p>
             </div>
           </div>
         </div>
 
-        <!-- Ajustes rápidos de acabado y estado -->
+        <!-- Ajustes rápidos de variante, estado y grading -->
         <div class="grid grid-cols-2 gap-3 pt-2 border-t border-white/[0.07]">
-          <div>
+          <div class="col-span-2">
             <label class="text-[11px] text-[#9ca3af] flex items-center justify-between mb-1">
-              <span>Acabado</span>
+              <span>Variante / Acabado / Sello</span>
               <button type="button" onclick="jumpToGlossary('Reverse Holo')" class="text-[#d4d4d8] underline">Info</button>
             </label>
             <select id="select-finish" onchange="recalculatePrice()" class="w-full bg-[#111214] border border-white/[0.08] rounded-xl px-2.5 py-2 text-xs text-[#f4f4f5]">
               <option value="1">Normal / Estándar</option>
               <option value="1.35">Reverse Holo (+35%)</option>
-              <option value="1.6">Holo / Especial (+60%)</option>
+              <option value="1.5">Holo de set (+50%)</option>
+              <option value="1.65">Cosmos Holo / Promo (+65%)</option>
+              <option value="1.85">Sello Aniversario / Evento (+85%)</option>
+              <option value="2.0">Poké Ball Foil (+100%)</option>
+              <option value="3.5">Master Ball Foil (+250%)</option>
             </select>
           </div>
           <div>
@@ -191,6 +199,17 @@
               <option value="0.75">EX — Excellent</option>
               <option value="0.55">GD — Good</option>
               <option value="0.35">PL — Played</option>
+            </select>
+          </div>
+          <div>
+            <label class="text-[11px] text-[#9ca3af] flex items-center justify-between mb-1">
+              <span>Presentación</span>
+              <span class="text-[10px] text-[#71717a]">Ref.</span>
+            </label>
+            <select id="select-grading" onchange="recalculatePrice()" class="w-full bg-[#111214] border border-white/[0.08] rounded-xl px-2.5 py-2 text-xs text-[#f4f4f5]">
+              <option value="1" selected>Sin gradear (Raw)</option>
+              <option value="1.8">Gradeada 8–9 (Ref.)</option>
+              <option value="2.6">Gradeada 10 (Ref.)</option>
             </select>
           </div>
         </div>
@@ -213,7 +232,7 @@
 
           <div class="flex gap-2">
             <button type="button" onclick="copyCardQuery()" class="flex-1 bg-[#202226] hover:bg-[#2a2d33] text-[#d4d4d8] text-xs font-medium py-2 px-3 rounded-xl border border-white/[0.08]">
-              Copiar nombre + número
+              Copiar filtro Cardmarket
             </button>
             <button type="button" onclick="clearCurrentResult()" class="bg-[#202226] hover:bg-[#2a2d33] text-[#9ca3af] text-xs font-medium py-2 px-3.5 rounded-xl border border-white/[0.08]">
               Nueva consulta
@@ -229,18 +248,19 @@
       </div>
     </section>
 
-    <!-- VISTA 2: GLOSARIO -->
+    <!-- VISTA 2: GLOSARIO Y FAKE CHECK -->
     <section id="view-glossary" class="hidden space-y-4">
       <div class="bg-[#181a1d] border border-white/[0.08] rounded-2xl p-4 space-y-3">
         <div>
-          <h2 class="font-bold text-base text-[#f4f4f5]">Glosario del Coleccionista</h2>
-          <p class="text-xs text-[#9ca3af]">Guía rápida sobre estados, rarezas, numeración y valoración en español.</p>
+          <h2 class="font-bold text-base text-[#f4f4f5]">Glosario y Antifraude</h2>
+          <p class="text-xs text-[#9ca3af]">Guía rápida sobre estados, rarezas, numeración y verificación de autenticidad.</p>
         </div>
-        <input id="glossary-search" type="text" oninput="renderGlossary()" placeholder="Buscar término (ej. Near Mint, Secreta, Reverse...)" class="w-full bg-[#111214] border border-white/[0.08] rounded-xl px-3.5 py-2 text-sm text-[#f4f4f5] placeholder-[#71717a] focus:outline-none focus:border-white/25" />
+        <input id="glossary-search" type="text" oninput="renderGlossary()" placeholder="Buscar término (ej. Near Mint, Secreta, Textura...)" class="w-full bg-[#111214] border border-white/[0.08] rounded-xl px-3.5 py-2 text-sm text-[#f4f4f5] placeholder-[#71717a] focus:outline-none focus:border-white/25" />
         <div class="flex gap-1.5 overflow-x-auto pb-1">
           <button type="button" onclick="setGlossaryCat('all')" class="g-cat-btn text-xs px-3 py-1 rounded-full bg-[#2a2d33] text-[#f4f4f5] shrink-0" data-cat="all">Todos</button>
           <button type="button" onclick="setGlossaryCat('estado')" class="g-cat-btn text-xs px-3 py-1 rounded-full bg-[#202226] text-[#9ca3af] shrink-0" data-cat="estado">Estados</button>
           <button type="button" onclick="setGlossaryCat('rareza')" class="g-cat-btn text-xs px-3 py-1 rounded-full bg-[#202226] text-[#9ca3af] shrink-0" data-cat="rareza">Rarezas</button>
+          <button type="button" onclick="setGlossaryCat('antifraude')" class="g-cat-btn text-xs px-3 py-1 rounded-full bg-[#202226] text-[#9ca3af] shrink-0" data-cat="antifraude">Antifraude</button>
           <button type="button" onclick="setGlossaryCat('datos')" class="g-cat-btn text-xs px-3 py-1 rounded-full bg-[#202226] text-[#9ca3af] shrink-0" data-cat="datos">Datos y Mercado</button>
         </div>
       </div>
@@ -259,7 +279,7 @@
       <div class="space-y-2">
         <label for="gemini-key-input" class="block text-xs font-medium text-[#e4e4e7]">Clave API de Gemini (Opcional — Visión IA rápida)</label>
         <p class="text-[11px] text-[#9ca3af] leading-relaxed">
-          Se guarda solo en este navegador para identificar cartas difíciles o con brillos. Sin clave funciona con OCR local gratis.
+          Uso personal local: se guarda únicamente en este navegador (<code class="text-[#d4d4d8]">localStorage</code>). Sin clave funciona con OCR Anti-Holo local.
         </p>
         <div class="relative flex items-center">
           <input id="gemini-key-input" type="password" autocomplete="off" placeholder="AIzaSy..." class="w-full bg-[#111214] border border-white/[0.08] rounded-xl pl-3 pr-20 py-2.5 text-sm text-[#f4f4f5] focus:outline-none focus:border-white/25" />
@@ -305,6 +325,9 @@
       });
     }
 
+    // Estado de aplicación y caché de sesión en memoria
+    const tcgdexSearchCache = new Map();
+    const tcgdexCardCache = new Map();
     let currentCard = null;
     let userPhotoDataUrl = null;
     let officialImgUrl = null;
@@ -327,11 +350,16 @@
       { term: 'Excellent (EX)', cat: 'estado', desc: 'Presenta ligeros signos de uso en bordes o esquinas, o suaves marcas superficiales en el brillo holográfico.' },
       { term: 'Good (GD) / Played (PL)', cat: 'estado', desc: 'Desgaste evidente, blanqueamiento en varios bordes o dobleces leves. Su valor cae entre el 45% y el 65% respecto a NM.' },
       { term: 'Reverse Holo', cat: 'rareza', desc: 'Variante en la que toda la carta brilla excepto el recuadro de la ilustración. Todas las cartas comunes, infrecuentes y raras modernas tienen versión Reverse.' },
-      { term: 'Carta Secreta (Secret Rare)', cat: 'rareza', desc: 'Se identifica cuando el número de la izquierda supera al total de la colección (ej. 215/197). Incluye Ilustraciones Raras, Raras Híper (doradas) y Full Art.' },
+      { term: 'Cosmos Holo / Promos / Sellos', cat: 'rareza', desc: 'Brillo de círculos/estrellas típico de promos y cajas selladas. Los sellos conmemorativos o de evento suelen cambiar la demanda frente a la tirada normal.' },
+      { term: 'Carta Secreta (Secret Rare)', cat: 'rareza', desc: 'Se identifica cuando el número de la izquierda supera al total de la colección (ej. 215/197). Incluye Ilustraciones Raras (IR), Raras Ilustración Especial (SIR) y Raras Híper (doradas).' },
       { term: 'Rareza (Símbolos)', cat: 'rareza', desc: 'Círculo = Común; Rombo = Infrecuente; Estrella negra = Rara; Dos estrellas plateadas = Doble Rara (ex); Estrellas doradas = Rara Ilustración Especial.' },
+      { term: 'Fake check: Textura de relieve', cat: 'antifraude', desc: 'Las cartas modernas de alta gama (Full Art, IR, SIR, Hyper Rare, ex) llevan textura grabada tipo huella dactilar en la superficie. Si son totalmente lisas con brillo arcoíris plano, sospecha.' },
+      { term: 'Fake check: Tipografía y PS', cat: 'antifraude', desc: 'Compara el grosor de la fuente en "PS", los nombres de ataques y la alineación de los iconos de energía. Las falsificaciones suelen usar fuentes ligeramente más finas o espaciado irregular.' },
+      { term: 'Fake check: Canto lateral', cat: 'antifraude', desc: 'Las cartas auténticas de Pokémon tienen una fina lámina negra/azul oscuro en el interior del cartón visible al mirar el borde con luz.' },
+      { term: 'Fake check: Coherencia de numeración', cat: 'antifraude', desc: 'Verifica que el número (ej. 008/128), el símbolo de expansión y la marca de regulación coincidan con la ficha oficial.' },
       { term: 'Numeración (Ej. 025/198)', cat: 'datos', desc: 'Indica la posición de la carta dentro de su expansión. Junto al código de expansión permite identificar la carta exacta sin importar el idioma.' },
-      { term: 'Idioma Español (ES) vs Inglés (EN)', cat: 'datos', desc: 'En Europa (Cardmarket), las cartas modernas en español suelen cotizar entre un 15% y un 35% por debajo de las inglesas, salvo cartas muy buscadas o antiguas.' },
-      { term: 'Marca de Regulación', cat: 'datos', desc: 'Letra en la esquina inferior izquierda (ej. F, G, H) que indica qué cartas son legales actualmente en torneos oficiales del formato Estándar.' }
+      { term: 'Marca de Regulación', cat: 'datos', desc: 'Letra en la esquina inferior izquierda (ej. F, G, H, I, J) que indica qué cartas son legales en torneos oficiales del formato Estándar.' },
+      { term: 'Cartas jugables (meta) vs Colección', cat: 'datos', desc: 'En el mercado europeo una carta útil en mazos competitivos mantiene liquidez constante aunque su rareza sea baja.' }
     ];
 
     function updateApiBadge() {
@@ -422,8 +450,20 @@
 
     function jumpToGlossary(term) {
       switchTab('glossary');
+      glossaryCategory = 'all';
+      document.querySelectorAll('.g-cat-btn').forEach(btn => {
+        btn.className = btn.dataset.cat === 'all'
+          ? 'g-cat-btn text-xs px-3 py-1 rounded-full bg-[#2a2d33] text-[#f4f4f5] shrink-0'
+          : 'g-cat-btn text-xs px-3 py-1 rounded-full bg-[#202226] text-[#9ca3af] shrink-0';
+      });
       document.getElementById('glossary-search').value = term;
       renderGlossary();
+    }
+
+    function jumpToGlossaryCat(cat) {
+      switchTab('glossary');
+      document.getElementById('glossary-search').value = '';
+      setGlossaryCat(cat);
     }
 
     async function toggleLiveCamera() {
@@ -685,7 +725,7 @@
     }
 
     async function tryGeminiVision(dataUrl, apiKey) {
-      showLoading('Identificando carta ES con IA...', 'Tiempo máximo de espera: 12 s');
+      showLoading('Identificando carta con IA...', 'Tiempo máximo de espera: 12 s');
       try {
         const cleanKey = apiKey.trim();
         const optimizedDataUrl = await prepareImageForVision(dataUrl, 1024);
@@ -693,21 +733,16 @@
         const mimeType = (optimizedDataUrl.match(/^data:(.*?);base64,/) || [])[1] || 'image/jpeg';
 
         const prompt = `Identifica esta carta de Pokémon TCG en español. Responde SOLO con un JSON válido, breve y sin texto extra:
-{"nombre":"nombre en español","numero":"ej. 008/128 o SVP 044","set":"código o nombre de expansión","rareza":"rareza","ps":"PS o --","precio_estimado_eur":1.5,"resumen":"1 frase breve sobre la carta"}`;
+{"nombre":"nombre en español","numero":"ej. 008/128 o SVP 044","set":"código o nombre de expansión","rareza":"rareza","regulacion":"letra F/G/H/I/J o vacio","ps":"PS o --","precio_estimado_eur":1.5,"resumen":"1 frase breve sobre la carta"}`;
 
         const parsed = await callGeminiModel('gemini-2.5-flash', cleanKey, mimeType, base64Data, prompt, 12000);
 
         let hdImg = dataUrl;
         let summary = parsed.resumen || `Carta ${parsed.numero || '?'} de ${parsed.set || 'expansión'}.`;
-        let candidates = [];
-        try {
-          const tcgRes = await fetch(`https://api.tcgdex.net/v2/es/cards?name=${encodeURIComponent(parsed.nombre)}`);
-          const tcgList = await tcgRes.json();
-          if (Array.isArray(tcgList) && tcgList.length > 0) {
-            candidates = tcgList;
-            if (tcgList[0].image) hdImg = `${tcgList[0].image}/high.webp`;
-          }
-        } catch (_) {}
+        let candidates = await fetchTCGdexByName(parsed.nombre);
+        if (candidates.length > 0 && candidates[0].image) {
+          hdImg = `${candidates[0].image}/high.webp`;
+        }
 
         hideLoading();
         if (candidates.length > 1 && parsed.numero) {
@@ -730,6 +765,7 @@
           set: `${parsed.set || 'Expansión'} (${parsed.numero || '?'})`,
           number: parsed.numero || '',
           rarity: parsed.rareza || 'Estándar',
+          regulation: parsed.regulacion || '',
           basePrice: Number(parsed.precio_estimado_eur) || 1.50,
           image: hdImg,
           summary
@@ -741,6 +777,7 @@
       }
     }
 
+    // Motor OCR por zonas y normalización
     function createCrop(img, rx, ry, rw, rh, scale = 2.2, antiHolo = true) {
       const c = document.createElement('canvas');
       const sx = Math.max(0, Math.floor(img.width * rx));
@@ -774,6 +811,15 @@
       return c.toDataURL('image/png');
     }
 
+    function normalizeOcrText(t) {
+      return (t || '')
+        .normalize('NFD')
+        .replace(/[\u0300-\u036f]/g, '')
+        .replace(/[^a-zA-Z0-9\s-]/g, ' ')
+        .replace(/\s+/g, ' ')
+        .trim();
+    }
+
     function parseCardNumberHint(rawText) {
       const promoMatch = rawText.match(/\b([A-Z]{2,4})\s*0*(\d{1,3})\b/i);
       if (promoMatch) return `${promoMatch[1].toUpperCase()} ${String(parseInt(promoMatch[2], 10))}`;
@@ -782,16 +828,38 @@
       return null;
     }
 
+    function parseRegulationHint(rawText) {
+      const m = (rawText || '').match(/\b([F-J])\b/);
+      return m ? m[1].toUpperCase() : '';
+    }
+
+    // Cliente TCGdex con caché de sesión en memoria
     async function fetchTCGdexByName(name) {
       const clean = (name || '').trim();
       if (!clean) return [];
+      const cacheKey = clean.toLowerCase();
+      if (tcgdexSearchCache.has(cacheKey)) {
+        return tcgdexSearchCache.get(cacheKey);
+      }
       try {
         const res = await fetch(`https://api.tcgdex.net/v2/es/cards?name=${encodeURIComponent(clean)}`);
         const list = await res.json();
-        return Array.isArray(list) ? list : [];
+        const safeList = Array.isArray(list) ? list : [];
+        tcgdexSearchCache.set(cacheKey, safeList);
+        return safeList;
       } catch (_) {
         return [];
       }
+    }
+
+    async function fetchTCGdexCardDetail(id) {
+      if (tcgdexCardCache.has(id)) {
+        return tcgdexCardCache.get(id);
+      }
+      const res = await fetch(`https://api.tcgdex.net/v2/es/cards/${encodeURIComponent(id)}`);
+      const data = await res.json();
+      tcgdexCardCache.set(id, data);
+      return data;
     }
 
     async function runAntiHoloOCR(dataUrl) {
@@ -800,7 +868,7 @@
         alert('El motor OCR aún está cargando. Usa el buscador manual.');
         return;
       }
-      showLoading('Aplicando filtro Anti-Holo...', 'Extrayendo nombre y número');
+      showLoading('Aplicando filtro Anti-Holo...', 'Extrayendo nombre, número y regulación');
       try {
         const img = await new Promise((resolve, reject) => {
           const im = new Image();
@@ -819,18 +887,15 @@
           worker.recognize(bottomCrop)
         ]);
 
-        const cleanText = (t) => (t || '').replace(/[^a-zA-ZáéíóúÁÉÍÓÚñÑüÜ0-9\s-]/g, ' ').replace(/\s+/g, ' ').trim();
-        const stopWords = new Set(['basico', 'básico', 'fase', 'evolucion', 'evolución', 'de', 'ps', 'hp', 'tera', 'evoluciona']);
-
-        let rawTop = cleanText(topRes.data.text);
+        const stopWords = new Set(['basico', 'fase', 'evolucion', 'evoluciona', 'de', 'ps', 'hp', 'tera', 'ex', 'vmax', 'gx']);
+        let rawTop = normalizeOcrText(topRes.data.text);
         let nameTokens = rawTop.split(' ').filter(w => w.length >= 3 && !stopWords.has(w.toLowerCase()));
         let candidateName = nameTokens.slice(0, 2).join(' ');
         let candidates = candidateName ? await fetchTCGdexByName(candidateName) : [];
 
-        // Reintento con recorte limpio sin anti-holo si no hubo coincidencia
         if (candidates.length === 0) {
           const topCleanRes = await worker.recognize(topClean);
-          const cleanTop = cleanText(topCleanRes.data.text);
+          const cleanTop = normalizeOcrText(topCleanRes.data.text);
           const cleanTokens = cleanTop.split(' ').filter(w => w.length >= 3 && !stopWords.has(w.toLowerCase()));
           if (cleanTokens.length > 0) {
             rawTop = cleanTop;
@@ -846,6 +911,7 @@
 
         const rawBottom = (bottomRes.data.text || '').replace(/\s+/g, ' ').trim();
         const numHint = parseCardNumberHint(rawBottom);
+        const regHint = parseRegulationHint(rawBottom);
 
         if (numHint && candidates.length > 0) {
           const cleanHint = numHint.replace(/^[A-Z]+\s*/, '');
@@ -857,7 +923,12 @@
         hideLoading();
         if (candidates.length === 1) { await selectTCGdexCard(candidates[0].id); return; }
         if (candidates.length > 1) {
-          renderCandidatesList(candidates, `OCR: "${candidateName || 'Carta'}" ${numHint ? `• Nº ${numHint}` : ''}`);
+          const hintParts = [
+            `OCR: "${candidateName || 'Carta'}"`,
+            numHint ? `Nº ${numHint}` : '',
+            regHint ? `Reg. ${regHint}` : ''
+          ].filter(Boolean);
+          renderCandidatesList(candidates, hintParts.join(' • '));
           return;
         }
 
@@ -924,7 +995,7 @@
         let cards = await fetchTCGdexByName(nameQuery);
         hideLoading();
         if (!Array.isArray(cards) || cards.length === 0) {
-          alert('No se encontraron cartas con ese texto en español.');
+          alert('No se encontraron cartas con ese texto.');
           return;
         }
         if (promoParts) {
@@ -947,8 +1018,7 @@
       document.getElementById('search-results-box').classList.add('hidden');
       showLoading('Cargando ficha en español...', id);
       try {
-        const res = await fetch(`https://api.tcgdex.net/v2/es/cards/${encodeURIComponent(id)}`);
-        const c = await res.json();
+        const c = await fetchTCGdexCardDetail(id);
         hideLoading();
         const rarity = c.rarity || 'Estándar';
         let estPrice = 0.50;
@@ -964,6 +1034,7 @@
           set: `${c.set?.name || 'Expansión'} (${c.localId}/${c.set?.cardCount?.official || '?'})`,
           number: `${c.localId || ''}`,
           rarity,
+          regulation: c.regulationMark || '',
           basePrice: estPrice,
           image: c.image ? `${c.image}/high.webp` : '',
           summary: `Set: ${c.set?.name || 'Desconocido'} • Rareza: ${rarity} • Ilustrador: ${c.illustrator || 'No especificado'}.`
@@ -975,7 +1046,7 @@
     }
 
     function pushSessionHistory(card) {
-      sessionHistory = [card, ...sessionHistory.filter(x => x.id !== card.id)].slice(0, 4);
+      sessionHistory = [card, ...sessionHistory.filter(x => x.id !== card.id)].slice(0, 12);
       renderSessionHistory();
     }
 
@@ -992,6 +1063,29 @@
           ${c.name} ${c.number ? `#${c.number}` : ''}
         </button>
       `).join('');
+    }
+
+    function exportSessionHistory() {
+      if (!sessionHistory.length) return;
+      const rows = [['Nombre', 'Set', 'Numero', 'Rareza', 'Regulacion', 'Base_EUR']];
+      sessionHistory.forEach(c => {
+        rows.push([
+          `"${String(c.name || '').replace(/"/g, '""')}"`,
+          `"${String(c.set || '').replace(/"/g, '""')}"`,
+          `"${String(c.number || '').replace(/"/g, '""')}"`,
+          `"${String(c.rarity || '').replace(/"/g, '""')}"`,
+          `"${String(c.regulation || '').replace(/"/g, '""')}"`,
+          String(c.basePrice || 0).replace('.', ',')
+        ]);
+      });
+      const csv = rows.map(r => r.join(';')).join('\n');
+      const blob = new Blob([csv], { type: 'text/csv;charset=utf-8;' });
+      const url = URL.createObjectURL(blob);
+      const a = document.createElement('a');
+      a.href = url;
+      a.download = 'pokeprecio-consultas-sesion.csv';
+      a.click();
+      URL.revokeObjectURL(url);
     }
 
     function restoreSessionCard(idx) {
@@ -1014,11 +1108,21 @@
       document.getElementById('res-hp').textContent = `PS ${card.hp}`;
       document.getElementById('res-set').textContent = card.set;
       document.getElementById('res-rarity').textContent = card.rarity;
+
+      const regEl = document.getElementById('res-regulation');
+      if (card.regulation) {
+        regEl.textContent = `Reg. ${card.regulation}`;
+        regEl.classList.remove('hidden');
+      } else {
+        regEl.classList.add('hidden');
+      }
+
       document.getElementById('res-summary').textContent = card.summary || '';
       document.getElementById('copy-feedback').classList.add('hidden');
 
       document.getElementById('select-finish').value = '1';
       document.getElementById('select-condition').value = '1';
+      document.getElementById('select-grading').value = '1';
       recalculatePrice();
       document.getElementById('result-box').classList.remove('hidden');
 
@@ -1045,13 +1149,15 @@
       return val.toLocaleString('es-ES', { style: 'currency', currency: 'EUR' });
     }
 
+    // Calculadora de rango orientativo
     function recalculatePrice() {
       if (!currentCard) return;
       const finalPrice = currentCard.basePrice
         * parseFloat(document.getElementById('select-finish').value)
-        * parseFloat(document.getElementById('select-condition').value);
+        * parseFloat(document.getElementById('select-condition').value)
+        * parseFloat(document.getElementById('select-grading').value);
       document.getElementById('res-price').textContent = formatEur(finalPrice);
-      document.getElementById('res-price-range').textContent = `Horquilla orientativa: ${formatEur(finalPrice * 0.85)} – ${formatEur(finalPrice * 1.15)}`;
+      document.getElementById('res-price-range').textContent = `Rango orientativo sin cotización en vivo: ${formatEur(finalPrice * 0.8)} – ${formatEur(finalPrice * 1.2)}`;
     }
 
     function getCardSearchString() {
