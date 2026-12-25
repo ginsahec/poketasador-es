@@ -10,8 +10,8 @@
   <title>PokéPrecio ES — Consulta rápida y Glosario</title>
   <link rel="manifest" href="./manifest.json" />
   <link rel="apple-touch-icon" href="./icons/icon-192.png" />
-  <script src="https://cdn.tailwindcss.com"></script>
-  <script src="https://cdn.jsdelivr.net/npm/tesseract.js@5/dist/tesseract.min.js"></script>
+  <script src="[https://cdn.tailwindcss.com](https://cdn.tailwindcss.com)"></script>
+  <script src="[https://cdn.jsdelivr.net/npm/tesseract.js@5/dist/tesseract.min.js](https://cdn.jsdelivr.net/npm/tesseract.js@5/dist/tesseract.min.js)"></script>
   <style>
     :root {
       --bg-app: #111214;
@@ -325,7 +325,6 @@
       });
     }
 
-    // Estado de aplicación y caché de sesión en memoria
     const tcgdexSearchCache = new Map();
     const tcgdexCardCache = new Map();
     let currentCard = null;
@@ -703,7 +702,7 @@
       const timer = setTimeout(() => controller.abort(), timeoutMs);
       try {
         const resp = await fetch(
-          `https://generativelanguage.googleapis.com/v1beta/models/${modelName}:generateContent?key=${encodeURIComponent(cleanKey)}`,
+          `[https://generativelanguage.googleapis.com/v1beta/models/$](https://generativelanguage.googleapis.com/v1beta/models/$){modelName}:generateContent?key=${encodeURIComponent(cleanKey)}`,
           {
             method: 'POST',
             headers: { 'Content-Type': 'application/json' },
@@ -715,7 +714,7 @@
         );
         const data = await resp.json();
         if (!resp.ok) throw new Error(data?.error?.message || `HTTP ${resp.status}`);
-        const rawText = data.candidates?.[0]?.content?.parts?.[0]?.text || '';
+        const rawText = (data.candidates?.[0]?.content?.parts?.[0]?.text || '').replace(/```json|```/gi, '').trim();
         const jsonMatch = rawText.match(/\{[\s\S]*\}/);
         if (!jsonMatch) throw new Error('Sin JSON en respuesta');
         return JSON.parse(jsonMatch[0]);
@@ -777,8 +776,7 @@
       }
     }
 
-    // Motor OCR por zonas y normalización
-    function createCrop(img, rx, ry, rw, rh, scale = 2.2, antiHolo = true) {
+    function createCrop(img, rx, ry, rw, rh, scale = 2.4, antiHolo = true) {
       const c = document.createElement('canvas');
       const sx = Math.max(0, Math.floor(img.width * rx));
       const sy = Math.max(0, Math.floor(img.height * ry));
@@ -833,7 +831,6 @@
       return m ? m[1].toUpperCase() : '';
     }
 
-    // Cliente TCGdex con caché de sesión en memoria
     async function fetchTCGdexByName(name) {
       const clean = (name || '').trim();
       if (!clean) return [];
@@ -842,7 +839,7 @@
         return tcgdexSearchCache.get(cacheKey);
       }
       try {
-        const res = await fetch(`https://api.tcgdex.net/v2/es/cards?name=${encodeURIComponent(clean)}`);
+        const res = await fetch(`[https://api.tcgdex.net/v2/es/cards?name=$](https://api.tcgdex.net/v2/es/cards?name=$){encodeURIComponent(clean)}`);
         const list = await res.json();
         const safeList = Array.isArray(list) ? list : [];
         tcgdexSearchCache.set(cacheKey, safeList);
@@ -856,10 +853,19 @@
       if (tcgdexCardCache.has(id)) {
         return tcgdexCardCache.get(id);
       }
-      const res = await fetch(`https://api.tcgdex.net/v2/es/cards/${encodeURIComponent(id)}`);
+      const res = await fetch(`[https://api.tcgdex.net/v2/es/cards/$](https://api.tcgdex.net/v2/es/cards/$){encodeURIComponent(id)}`);
       const data = await res.json();
       tcgdexCardCache.set(id, data);
       return data;
+    }
+
+    function matchesCandidateName(cards, candidateName) {
+      const normCand = normalizeOcrText(candidateName).toLowerCase();
+      if (!normCand || normCand.length < 3) return false;
+      return cards.some(c => {
+        const normCard = normalizeOcrText(c.name || '').toLowerCase();
+        return normCard.includes(normCand) || normCand.includes(normCard.split(' ')[0]);
+      });
     }
 
     async function runAntiHoloOCR(dataUrl) {
@@ -877,33 +883,34 @@
           im.src = dataUrl;
         });
 
-        const topHolo = createCrop(img, 0.14, 0.08, 0.62, 0.16, 2.2, true);
-        const topClean = createCrop(img, 0.12, 0.06, 0.66, 0.18, 2.4, false);
-        const bottomCrop = createCrop(img, 0.12, 0.78, 0.65, 0.16, 2.4, true);
+        // Recorte ajustado al título superior de la carta
+        const topClean = createCrop(img, 0.22, 0.13, 0.36, 0.07, 2.8, false);
+        const topHolo = createCrop(img, 0.20, 0.12, 0.42, 0.09, 2.6, true);
+        const bottomCrop = createCrop(img, 0.20, 0.84, 0.40, 0.08, 2.5, true);
 
         const worker = await Tesseract.createWorker('spa');
-        const [topRes, bottomRes] = await Promise.all([
-          worker.recognize(topHolo),
+        const [topCleanRes, bottomRes] = await Promise.all([
+          worker.recognize(topClean),
           worker.recognize(bottomCrop)
         ]);
 
-        const stopWords = new Set(['basico', 'fase', 'evolucion', 'evoluciona', 'de', 'ps', 'hp', 'tera', 'ex', 'vmax', 'gx']);
-        let rawTop = normalizeOcrText(topRes.data.text);
-        let nameTokens = rawTop.split(' ').filter(w => w.length >= 3 && !stopWords.has(w.toLowerCase()));
-        let candidateName = nameTokens.slice(0, 2).join(' ');
+        const stopWords = new Set(['basico', 'fase', 'evolucion', 'evoluciona', 'de', 'ps', 'hp', 'tera', 'ex', 'vmax', 'gx', 'habilidad']);
+        let rawTop = normalizeOcrText(topCleanRes.data.text);
+        let nameTokens = rawTop.split(' ').filter(w => w.length >= 4 && !stopWords.has(w.toLowerCase()));
+        let candidateName = nameTokens[0] || '';
         let candidates = candidateName ? await fetchTCGdexByName(candidateName) : [];
 
-        if (candidates.length === 0) {
-          const topCleanRes = await worker.recognize(topClean);
-          const cleanTop = normalizeOcrText(topCleanRes.data.text);
-          const cleanTokens = cleanTop.split(' ').filter(w => w.length >= 3 && !stopWords.has(w.toLowerCase()));
-          if (cleanTokens.length > 0) {
-            rawTop = cleanTop;
-            nameTokens = cleanTokens;
-            candidateName = cleanTokens.slice(0, 2).join(' ');
-            candidates = await fetchTCGdexByName(candidateName);
-            if (candidates.length === 0) {
-              candidates = await fetchTCGdexByName(cleanTokens[0]);
+        if (!matchesCandidateName(candidates, candidateName)) {
+          const topHoloRes = await worker.recognize(topHolo);
+          const holoTop = normalizeOcrText(topHoloRes.data.text);
+          const holoTokens = holoTop.split(' ').filter(w => w.length >= 4 && !stopWords.has(w.toLowerCase()));
+          if (holoTokens.length > 0) {
+            const holoCand = holoTokens[0];
+            const holoList = await fetchTCGdexByName(holoCand);
+            if (matchesCandidateName(holoList, holoCand)) {
+              rawTop = holoTop;
+              candidateName = holoCand;
+              candidates = holoList;
             }
           }
         }
@@ -921,10 +928,10 @@
         }
 
         hideLoading();
-        if (candidates.length === 1) { await selectTCGdexCard(candidates[0].id); return; }
-        if (candidates.length > 1) {
+        if (candidates.length > 0 && matchesCandidateName(candidates, candidateName)) {
+          if (candidates.length === 1) { await selectTCGdexCard(candidates[0].id); return; }
           const hintParts = [
-            `OCR: "${candidateName || 'Carta'}"`,
+            `OCR: "${candidateName}"`,
             numHint ? `Nº ${numHint}` : '',
             regHint ? `Reg. ${regHint}` : ''
           ].filter(Boolean);
@@ -932,12 +939,9 @@
           return;
         }
 
-        if (candidateName) {
-          document.getElementById('manual-query').value = candidateName;
-          await searchManualTCGdex();
-          return;
-        }
-        alert(`No se pudo identificar por el reflejo ("${rawTop || 'ninguno'}"). Prueba con el buscador manual.`);
+        // Evita sugerencias falsas (como "Capa de Dureza") cuando el OCR no encaja
+        if (candidateName) document.getElementById('manual-query').value = candidateName;
+        alert(`No se pudo confirmar el nombre con fiabilidad (OCR: "${rawTop || 'ninguno'}"). Confírmalo en el buscador manual.`);
       } catch (_) {
         hideLoading();
         alert('Error en OCR local. Usa el buscador manual.');
@@ -1149,7 +1153,6 @@
       return val.toLocaleString('es-ES', { style: 'currency', currency: 'EUR' });
     }
 
-    // Calculadora de rango orientativo
     function recalculatePrice() {
       if (!currentCard) return;
       const finalPrice = currentCard.basePrice
@@ -1172,13 +1175,13 @@
     function openCardmarketSearch() {
       if (!currentCard) return;
       const q = getCardSearchString();
-      window.open(`https://www.cardmarket.com/es/Pokemon/Products/Search?searchString=${encodeURIComponent(q)}`, '_blank', 'noopener,noreferrer');
+      window.open(`[https://www.cardmarket.com/es/Pokemon/Products/Search?searchString=$](https://www.cardmarket.com/es/Pokemon/Products/Search?searchString=$){encodeURIComponent(q)}`, '_blank', 'noopener,noreferrer');
     }
 
     function openEbaySearch() {
       if (!currentCard) return;
       const q = `${getCardSearchString()} pokemon español`;
-      window.open(`https://www.ebay.es/sch/i.html?_nkw=${encodeURIComponent(q)}`, '_blank', 'noopener,noreferrer');
+      window.open(`[https://www.ebay.es/sch/i.html?_nkw=$](https://www.ebay.es/sch/i.html?_nkw=$){encodeURIComponent(q)}`, '_blank', 'noopener,noreferrer');
     }
 
     function copyCardQuery() {
